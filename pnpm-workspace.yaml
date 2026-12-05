@@ -8,7 +8,7 @@ onlyBuiltDependencies:
 # minimum-release-age window; exclude the whole scope so installs resolve
 # without waiting out the age floor (this covers every 0.1.1-rc.2 peer).
 minimumReleaseAgeExclude:
-  - '@deepseek-ai/*'
+  - '@deepseek-ai/* || 0.2.3-alpha.4'
 allowBuilds:
   esbuild: true
 verifyDepsBeforeRun: false
