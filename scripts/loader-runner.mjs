@@ -54,7 +54,7 @@ try {
   await rethrowFirstFailedRow()
 
   // Authoritative registry carries the plugin's two tools.
-  const names = ctx.tools.schemas().map(schema => schema.name)
+  const names = ctx.tools.getAll().map(tool => tool.name)
   for (const expected of ['fund_snapshot', 'fund_research']) {
     if (!names.includes(expected)) {
       throw new Error(`Loader composition: ${expected} tool is missing from the tools registry`)

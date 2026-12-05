@@ -27,9 +27,14 @@ mkdirSync(storageRoot, { recursive: true })
 /** One cordis.yml: real harness + storage service rows, then the plugin row. */
 function configFor(pluginRow: string, configLines: string[] = []): string {
   return [
-    "- name: '@deepseek-ai/dsh-session'",
+    "- id: session",
+    "  name: '@deepseek-ai/dsh-session-store'",
+    "- id: session-data-persisted",
+    "  name: '@deepseek-ai/dsh-session-data-persisted'",
+    "- name: '@deepseek-ai/dsh-session-projection'",
     "- name: '@deepseek-ai/dsh-system-prompt'",
     "- name: '@deepseek-ai/dsh-tools'",
+    "- name: '@deepseek-ai/dsh-tool-registry-native'",
     "- name: '@deepseek-ai/dsh-storage'",
     "- name: '@deepseek-ai/dsh-storage-json'",
     '  config:',

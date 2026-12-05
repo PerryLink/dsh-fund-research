@@ -140,9 +140,9 @@ describe('tool contract (schema + canonical value + content blocks)', () => {
     expect((blocks[0] as { text: string }).text).toContain('研究报告已封存')
   })
 
-  it('projects both tools through the model-facing schemas() surface', async () => {
+  it('projects both tools through the model-facing getAll() surface', async () => {
     const base = await mountOfflinePlugin()
-    const byName = new Map(base.ctx.tools.schemas().map(schema => [schema.name, schema]))
+    const byName = new Map(base.ctx.tools.getAll().map(tool => [tool.name, tool]))
     expect(byName.get('fund_snapshot')?.description).toContain('snapshot')
     expect(byName.get('fund_research')?.description).toContain('research')
     const researchProperties = (byName.get('fund_research')?.parameters as Record<string, unknown>).properties as Record<string, unknown>

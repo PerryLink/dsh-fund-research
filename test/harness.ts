@@ -12,16 +12,62 @@ import { Context } from '@deepseek-ai/cordis'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import SessionStore, { SessionId, type Session } from '@deepseek-ai/dsh-session'
+import { buildSessionHeader, checkSessionLog, SessionId } from '@deepseek-ai/dsh-session'
+import type { Session, SessionEvent, SessionHeader, SessionHeaderMeta, SessionLogOffset } from '@deepseek-ai/dsh-session'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import Storage from '@deepseek-ai/dsh-storage'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import LocalJobRegistry from '@deepseek-ai/dsh-jobs-local'
 import { DomainFacility } from '@deepseek-ai/dsh-storage-domain'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { MemoryStorageBackend } from './helpers/memory-backend.ts'
+
+/** Optional seed/header knobs for {@link createLiveSession}. */
+export interface LiveSessionOptions {
+  /** Full header to use instead of building one from `meta`. */
+  readonly header?: SessionHeader
+  /** Storage fields for the generated header (e.g. the session cwd). */
+  readonly meta?: SessionHeaderMeta
+  /** Seed events for a new session. */
+  readonly seed?: readonly SessionEvent[]
+  /** Inherited cut when `seed` is a fork image. */
+  readonly inheritedEventCount?: SessionLogOffset
+}
+
+/**
+ * Create a store-owned session from array-backed data, preserving the removed
+ * synchronous `ctx.sessions.create` contract (synchronous return,
+ * `session/created` announced). Alpha.4 has no store-create method: the
+ * supported in-memory test path is `ArraySessionData` + `ctx.sessions.prepare`,
+ * then enter/announce inside one effect that also releases the store entry.
+ * @param ctx - context owning the mounted `SessionStore`.
+ * @param id - explicit session id (the new API mints none).
+ * @param options - optional header, seed, and inherited cut.
+ * @returns the entered and announced session.
+ */
+export function createLiveSession(ctx: Context, id: SessionId, options: LiveSessionOptions = {}): Session {
+  const header = options.header ?? buildSessionHeader(id, options.meta)
+  const data = new ArraySessionData(checkSessionLog(id, header, options.seed, options.inheritedEventCount, 'snapshot'))
+  const session = ctx.sessions.prepare(data, { mode: 'create' })
+  ctx.effect(function* () {
+    const detach = ctx.sessions.enter(session)
+    try {
+      ctx.sessions.announce(session)
+    } catch (error) {
+      detach()
+      throw error
+    }
+    yield async () => {
+      await data.close()
+      detach()
+    }
+  }, 'test: createLiveSession')
+  return session
+}
 
 /** Everything a mounted base hands back to a test. */
 export interface BaseHarness {
@@ -85,19 +131,21 @@ export async function mountBase(sessionId = 'fund-harness', options: { jobs?: bo
   const ctx = new Context()
   await ctx.plugin(SessionStore)
   const workspace = await mkdtemp(path.join(tmpdir(), 'fund-test-'))
-  const session = ctx.sessions.create(SessionId(sessionId), { meta: { cwd: workspace } })
+  const session = createLiveSession(ctx, SessionId(sessionId), { meta: { cwd: workspace } })
   await ctx.plugin(Storage)
   const backend = new MemoryStorageBackend()
   ctx.storage.backend.register('memory', backend)
   const facility = new DomainFacility(ctx, { backend: 'memory', routes: {} })
   ctx.storage.mount('domain', facility)
   ctx.provide('storageDomain', facility)
+  // SystemPrompt (real or structural) consumes `sessionProjections` on
+  // 0.2.3-alpha.4, so the registry must be mounted before the prompt seam.
+  await ctx.plugin(SessionProjectionRegistry)
   ctx.provide('systemPrompt', { tools: () => () => undefined, section: () => () => undefined, context: () => () => undefined } as never)
   await ctx.plugin(ToolRuntime)
-  // 0.2.2: raw batch execution lives behind a pluggable executor.
-  await ctx.plugin(NativeToolExecutor)
-  // 0.2.2: AgentRegistry injects the projection registry.
-  await ctx.plugin(SessionProjectionRegistry)
+  // 0.2.3-alpha.4: tools resolve through a root registry; the native root is
+  // the deployment default that keeps `ctx.tools.get()`/`getAll()` dispatchable.
+  await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(AgentRegistry)
   if (options.jobs !== false) {
     await ctx.plugin(LocalJobRegistry)
