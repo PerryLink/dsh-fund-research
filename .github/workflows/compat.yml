@@ -9,9 +9,9 @@ name: Compat
 #      loaded; a hang (pending service) hits the 120s timeout and fails, which
 #      is exactly how a missing injected service surfaces.
 #   3. uninstall: the profile install must be fully reversible.
-# Baseline: dsh 0.1.6-alpha.2 (the 0.1.2-rc.1 line stays a declared peer range,
-# exercised by the source-level typecheck/test gates; this workflow smokes the
-# primary baseline end to end).
+# Baseline: the two host lines the profile job matrix probes — npm latest
+# (0.2.2-rc.5) and npm alpha (0.2.3-alpha.4). Older declared peer lines stay
+# covered by the source-level typecheck/test gates.
 # Platform guard: every assertion here is platform-neutral. Platform-specific
 # behavior (Windows/macOS-only rows) is never asserted on this Linux runner.
 on:
@@ -32,7 +32,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -52,6 +52,12 @@ jobs:
   profile:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      # Both tested host lines are smoke-tested; one red line must not hide
+      # the other line's result.
+      fail-fast: false
+      matrix:
+        dsh: ['0.2.2-rc.5', '0.2.3-alpha.4']
     steps:
       - uses: actions/checkout@v7
 
@@ -61,7 +67,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -71,7 +77,7 @@ jobs:
           pnpm run build
           pnpm pack --pack-destination "$RUNNER_TEMP"
       - name: Install dsh CLI
-        run: npm install -g @deepseek-ai/dsh@0.2.1-alpha.1
+        run: npm install -g @deepseek-ai/dsh@${{ matrix.dsh }}
 
       - name: Install into a scratch profile (builds allowlisted)
         run: |
@@ -92,7 +98,7 @@ jobs:
             '@google/genai': true
           minimumReleaseAge: 0
           YAML
-          dsh plugin --profile compat add '@deepseek-ai/dsh-base@0.2.1-alpha.1' '@deepseek-ai/dsh-headless@0.2.1-alpha.1' "$TARBALL"
+          dsh plugin --profile compat add '@deepseek-ai/dsh-base@${{ matrix.dsh }}' '@deepseek-ai/dsh-headless@${{ matrix.dsh }}' "$TARBALL"
 
       - name: Row-mount assertion
         run: |

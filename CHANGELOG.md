@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Systemic release hygiene.** `engines.dsh` is now the single tested range `>=0.2.2-0 <0.3.0` (three overlapping 0.2.x clauses collapsed into one) and `engines.node` follows the host: `^24.22.3 || >=26.13.1`. `compat.yml` matrix-tests DSH `0.2.2-rc.5` (npm latest) and `0.2.3-alpha.4` (npm alpha) on Node 24, and the READMEs' Node claim now matches `package.json`. Added `scripts/check-version-sync.mjs` (`check:version`) and `scripts/check-published.mjs` (`check:published`). Peer `@deepseek-ai/dsh-*` ranges are intentionally left as-is (the host only gates on `engines.dsh`).
+
 ### Fixed
 
 - **The configured per-request timeout applies to real tool calls.** `PoliteFetcher` now combines the caller signal with `AbortSignal.timeout(timeoutMs)` via `AbortSignal.any`; `signal ?? timeout` silently disabled the 15s timeout whenever `exec.signal` was present (every tool call).
