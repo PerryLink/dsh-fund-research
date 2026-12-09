@@ -253,10 +253,10 @@ describe('managerMetrics', () => {
     expect(m.tenureReturnPct).toBe(10)
   })
 
-  it('pads missing profit values with zero', () => {
+  it('keeps a missing profit value null instead of padding zero', () => {
     const s = { ...summary(), profitValues: [55] }
     const m = managerMetrics(s, null)
-    expect(m.profitComparison).toEqual([{ label: '任期收益', valuePct: 55 }, { label: '同类平均', valuePct: 0 }])
+    expect(m.profitComparison).toEqual([{ label: '任期收益', valuePct: 55 }, { label: '同类平均', valuePct: null }])
   })
 })
 
@@ -277,6 +277,21 @@ describe('benchmarkMetrics', () => {
       { label: '同类平均', valuePct: 20, fundPct: 56.04, excessPct: 36.04 },
       { label: '沪深300', valuePct: 30, fundPct: 56.04, excessPct: 26.04 },
     ])
+  })
+
+  it('skips a benchmark row whose published value is missing (no zero-filled baseline)', () => {
+    const s: ManagerSummary = {
+      ...summary(),
+      profitCategories: ['任期收益', '同类平均', '沪深300'],
+      profitValues: [56.04],
+    }
+    const history: ManagerHistory = {
+      tenures: [{ start: '2017-09-05', end: null, managers: ['M'], durationText: '8年又350天', returnPct: 56.04 }],
+      managedFunds: [],
+    }
+    const b = benchmarkMetrics(history, managerMetrics(s, history))
+    expect(b.tenureReturnPct).toBe(56.04)
+    expect(b.rows).toEqual([])
   })
 
   it('aggregates per-fund peer ranks into the peer-rank summary', () => {

@@ -126,7 +126,7 @@ function renderResearch(value: ResearchToolValue): string {
     `数字回溯表核查（${value.verifyEngine}）：verified ${v.verified} / mismatch ${v.mismatch} / not-found ${v.notFound} / unverifiable ${v.unverifiable}`,
   ]
   if (value.gaps.length > 0) lines.push(`数据缺口（报告对应章节已声明）：${value.gaps.join('、')}`)
-  if (value.asOfDate !== null) lines.push(`asOf 截点：${value.asOfDate}（仅采用不晚于该日期的数据）`)
+  if (value.asOfDate !== null) lines.push(`asOf 截点：${value.asOfDate}（仅净值序列按该日期截断；持仓、规模、收益与经理等其余数据为采集日快照）`)
   lines.push(`采集方式：${value.live ? '实时采集' : '快照复用'}${value.offline ? '（offline）' : ''}；章节：${value.sections.join('、')}`)
   return lines.join('\n')
 }
@@ -192,7 +192,7 @@ export function buildResearchTool(deps: ToolDeps) {
       codes: { type: 'array', items: { type: 'string' }, description: 'Multiple six-digit fund codes (fan-out with per-fund failure isolation; returns a summary). Mutually exclusive with `code`.' },
       sections: { type: 'array', items: { type: 'string' }, description: 'Section ids to render (overview/performance/holdings/style/manager/risk/disclaimer). Defaults to all.' },
       offline: { type: 'boolean', description: 'Read the stored snapshot layer only (no network). Defaults to the plugin config.' },
-      asOfDate: { type: 'string', description: 'ISO 8601 date (YYYY-MM-DD) cutoff: only data on or before this date is used (NAV series truncated). Empty = no cutoff. Future dates fail loudly.' },
+      asOfDate: { type: 'string', description: 'ISO 8601 date (YYYY-MM-DD) cutoff: only the NAV series is truncated to on-or-before this date; holdings/scale/returns/manager remain collection-day snapshots and may be later. Empty = no cutoff. Future dates fail loudly.' },
       resume: { type: 'boolean', description: 'Resume the recorded run-state (reuses the sealed artifacts of completed stages). Rejects a fingerprint mismatch. Default false.' },
       includeComparison: { type: 'boolean', description: 'Render a deterministic 与上次对比 section against the previous .tracking.jsonl record for the same fund; missing evidence is declared as a gap. Default false.' },
       includeWalkForward: { type: 'boolean', description: 'Render a deterministic 样本外稳定性摘要 (walk-forward) section with rolling-window return/Sharpe sign persistence and mean/std. Statistical description only, not a prediction. Default false.' },

@@ -108,9 +108,13 @@ export class PoliteFetcher {
       if (signal?.aborted === true) throw new SourceFetchError(url, 'cancelled by caller')
       if (attempt > 0) await new Promise(resolve => setTimeout(resolve, 1000 * 2 ** (attempt - 1)))
       try {
+        // The configured per-request timeout must apply even when the caller
+        // supplies its own cancellation signal; `signal ?? timeout` silently
+        // disabled it on every real tool call (exec.signal is always present).
+        const timeoutSignal = AbortSignal.timeout(this.policy.timeoutMs)
         const response = await this.fetchImpl(url, {
           headers: { ...COLLECTOR_HEADERS, Referer: referer },
-          signal: signal ?? AbortSignal.timeout(this.policy.timeoutMs),
+          signal: signal === undefined ? timeoutSignal : AbortSignal.any([signal, timeoutSignal]),
         })
         if (!response.ok) throw new SourceFetchError(url, `HTTP ${response.status}`)
         const buffer = Buffer.from(await response.arrayBuffer())

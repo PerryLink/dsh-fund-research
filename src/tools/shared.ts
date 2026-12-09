@@ -82,7 +82,7 @@ export interface ResearchOptions {
   sections?: readonly SectionId[]
   offline?: boolean
   signal?: AbortSignal
-  /** asOf cutoff date (ISO YYYY-MM-DD); data strictly after it is excluded. */
+  /** asOf cutoff date (ISO YYYY-MM-DD); NAV points strictly after it are excluded (other sources are collection-day snapshots). */
   asOfDate?: string
   /** Resume from `.run-state.json` when its fingerprint matches; mismatch fails loud. */
   resume?: boolean

@@ -60,7 +60,7 @@ function buildOverview(snapshot: FundSnapshot): BuiltSection {
     `# ${snapshot.name}（${snapshot.code}）研究报告`,
     '',
     `- 数据截止：净值 ${computed.performance.latestDate}；采集时间 ${ymd(snapshot.fetchedAt)}（asOf 逐源见附录）`,
-    ...(snapshot.asOf === undefined ? [] : [`- asOf 截点：仅采用不晚于 ${snapshot.asOf} 的数据（净值序列已按截点截断）`]),
+    ...(snapshot.asOf === undefined ? [] : [`- asOf 截点：净值序列仅按 ${snapshot.asOf} 截断；持仓、规模、资产配置、发布口径收益与经理信息为采集日快照，可能晚于截点`]),
     `- 最新单位净值：**${computed.performance.latestNav}**（${computed.performance.latestDate}）`,
     `- 近1年收益率（数据源发布口径）：**${raw.returns.year1}%**`,
   ]
@@ -214,9 +214,12 @@ function buildManager(snapshot: FundSnapshot): BuiltSection {
   traces.push(trace('manager.powerAvr', '经理综合评分', raw.manager.powerAvr, 'raw.manager.powerAvr'))
 
   if (computed.manager.profitComparison.length > 0) {
-    lines.push('- 盈利对比（数据源发布口径，截止 ' + raw.manager.profitAsOf + '）：' + computed.manager.profitComparison.map(entry => `${entry.label} ${pct(entry.valuePct)}`).join('，'))
-    computed.manager.profitComparison.forEach((entry, index) => {
-      traces.push(trace(`manager.profitComparison.${entry.label}`, `盈利对比·${entry.label}`, entry.valuePct, `raw.manager.profitValues[${index}]`))
+    lines.push('- 盈利对比（数据源发布口径，截止 ' + raw.manager.profitAsOf + '）：' + computed.manager.profitComparison.map(entry => `${entry.label} ${entry.valuePct === null ? 'N/A（数据源未给出）' : pct(entry.valuePct)}`).join('，'))
+    computed.manager.profitComparison.forEach(entry => {
+      if (entry.valuePct === null) return
+      const sourceIndex = raw.manager.profitCategories.indexOf(entry.label)
+      if (sourceIndex < 0) return
+      traces.push(trace(`manager.profitComparison.${entry.label}`, `盈利对比·${entry.label}`, entry.valuePct, `raw.manager.profitValues[${sourceIndex}]`))
     })
   }
 
@@ -241,14 +244,22 @@ function buildManager(snapshot: FundSnapshot): BuiltSection {
 function buildBenchmark(snapshot: FundSnapshot): BuiltSection {
   const benchmark = snapshot.computed.benchmark
   const traces: TraceRow[] = []
+  const missingBenchmarks = snapshot.raw.manager.profitCategories.filter((label, index) => {
+    if (label === '任期收益') return false
+    const value = snapshot.raw.manager.profitValues[index]
+    return typeof value !== 'number' || !Number.isFinite(value)
+  })
   if (benchmark.rows.length === 0 && benchmark.peerRank === null) {
     return {
       id: 'benchmark',
-      markdown: '## 同类/指数基准对比\n\n**数据缺口**：本次采集未取得可用的同类平均/指数基准或经理在管基金排行（来源基金详情与 F10 经理页），本版不产出基准对比，不编造。',
+      markdown: `## 同类/指数基准对比\n\n**数据缺口**：本次采集未取得可用的同类平均/指数基准或经理在管基金排行（来源基金详情与 F10 经理页），本版不产出基准对比，不编造。${missingBenchmarks.length > 0 ? `（${missingBenchmarks.join('、')} 的发布值缺失，未以 0 填充。）` : ''}`,
       traces,
     }
   }
   const lines = ['## 同类/指数基准对比', '']
+  if (missingBenchmarks.length > 0) {
+    lines.push(`**数据缺口**：${missingBenchmarks.join('、')} 的发布值缺失，未生成对应的基准对比行（不以 0 填充）。`, '')
+  }
   if (benchmark.tenureReturnPct === null) {
     lines.push('**数据缺口**：本基金任职沿革数据源本次不可用，任职区间基准对比不编造。')
   } else if (benchmark.rows.length > 0) {
@@ -294,6 +305,9 @@ function buildRisk(snapshot: FundSnapshot): BuiltSection {
     '',
     '- 历史业绩不预示未来表现；净值序列未含申赎费用影响。',
     '- 持仓明细为季度披露口径，存在披露滞后；日内仓位为估算。',
+    ...(snapshot.asOf === undefined
+      ? []
+      : [`- asOf 截点 ${snapshot.asOf}：仅净值序列按该日期截断；持仓、规模、资产配置、发布口径收益与经理信息仍为采集日（${ymd(snapshot.fetchedAt)}）快照，可能晚于截点，历史回看时请自行核对时点。`]),
     ...gapLines,
     '',
     '数据源（逐源 asOf 与哈希见附录与 manifest）：',
@@ -383,7 +397,7 @@ export function assembleAppendix(citations: readonly TraceRow[], outcome: Verify
     `采集时间：${ymd(snapshot.fetchedAt)}；计算参数：riskFreeRate=${snapshot.parameters.riskFreeRate}，tradingDaysPerYear=${snapshot.parameters.tradingDaysPerYear}。`,
   )
   if (snapshot.asOf !== undefined) {
-    lines.push(`asOf 截点：本报告仅采用不晚于 ${snapshot.asOf} 的数据（净值序列已截断；逐源披露时点见风险声明）。`)
+    lines.push(`asOf 截点：净值序列仅按 ${snapshot.asOf} 截断；持仓、规模、资产配置、发布口径收益与经理信息为采集日（${ymd(snapshot.fetchedAt)}）快照，可能晚于截点（逐源时点见风险声明）。`)
   }
   if (discovery !== undefined) {
     lines.push('', renderSourcesDiscoverySection(discovery))

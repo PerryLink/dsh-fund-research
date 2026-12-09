@@ -114,6 +114,48 @@ describe('acquireSnapshot', () => {
     }
   })
 
+  it('does not reuse a fresh cached snapshot computed with a different riskFreeRate', async () => {
+    const base = await mountBase('snapshot-ttl-parameters')
+    try {
+      const domain = await base.ctx.storageDomain.open(fundResearchDomainSpec)
+      const snapshot = buildFixtureSnapshot(await loadFixtures())
+      await domain.table('snapshots').put(FIXTURE_CODE, { code: FIXTURE_CODE, storedAt: Date.now(), snapshot })
+
+      const store = {
+        domain,
+        config: resolveConfig({ offline: false, cacheTtlHours: 12, riskFreeRate: 0.05 }),
+        fetcher: new PoliteFetcher({ requestIntervalMs: 0, timeoutMs: 1000, retries: 0 }, stubFetch(await liveRoutes())),
+      }
+      const acquired = await acquireSnapshot(store, FIXTURE_CODE)
+      expect(acquired.live).toBe(true)
+      expect(acquired.snapshot.parameters.riskFreeRate).toBe(0.05)
+      await domain.close()
+    } finally {
+      await unmountBase(base)
+    }
+  })
+
+  it('fails offline when the stored and on-disk snapshots used a different riskFreeRate', async () => {
+    const base = await mountBase('snapshot-offline-parameters')
+    try {
+      const domain = await base.ctx.storageDomain.open(fundResearchDomainSpec)
+      const snapshot = buildFixtureSnapshot(await loadFixtures())
+      await domain.table('snapshots').put(FIXTURE_CODE, { code: FIXTURE_CODE, storedAt: Date.now(), snapshot })
+      const reportRoot = path.join(base.workspace, 'fund-reports')
+      await sealSnapshot(snapshot, path.join(reportRoot, FIXTURE_CODE, '20260801-120000'))
+
+      const store = {
+        domain,
+        config: resolveConfig({ offline: true, riskFreeRate: 0.05 }),
+        fetcher: new PoliteFetcher({ requestIntervalMs: 0, timeoutMs: 1000, retries: 0 }, forbiddenFetch()),
+      }
+      await expect(acquireSnapshot(store, FIXTURE_CODE, { offline: true, reportRootAbs: reportRoot })).rejects.toBeInstanceOf(OfflineGapError)
+      await domain.close()
+    } finally {
+      await unmountBase(base)
+    }
+  })
+
   it('falls back to the newest on-disk snapshot when the domain is empty', async () => {
     const base = await mountBase('snapshot-disk')
     try {

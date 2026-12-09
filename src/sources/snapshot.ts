@@ -84,9 +84,10 @@ export function computationParameters(riskFreeRate: number): ComputationParamete
  * @param reportRoot - the resolved absolute report root.
  * @param code - the fund code.
  * @param asOf - when set, only snapshots carrying this exact cutoff are returned.
+ * @param riskFreeRate - when set, only snapshots computed with this exact risk-free rate are returned.
  * @returns the parsed snapshot, or `null` when none is on disk.
  */
-export async function readDiskSnapshot(reportRoot: string, code: string, asOf?: string): Promise<FundSnapshot | null> {
+export async function readDiskSnapshot(reportRoot: string, code: string, asOf?: string, riskFreeRate?: number): Promise<FundSnapshot | null> {
   const fundDir = path.join(reportRoot, code)
   let entries: string[]
   try {
@@ -99,6 +100,7 @@ export async function readDiskSnapshot(reportRoot: string, code: string, asOf?: 
       const text = await readFile(path.join(fundDir, entry, 'snapshot.json'), 'utf8')
       const parsed = fundSnapshotSchema.parse(JSON.parse(text)) as FundSnapshot
       if (asOf !== undefined && parsed.asOf !== asOf) continue
+      if (riskFreeRate !== undefined && parsed.parameters.riskFreeRate !== riskFreeRate) continue
       return parsed
     } catch {
       // A version directory without a valid snapshot.json is skipped, not fatal.
@@ -137,7 +139,7 @@ export interface AcquireOptions {
   reportRootAbs?: string
   /** Caller cancellation. */
   signal?: AbortSignal
-  /** asOf cutoff date (ISO YYYY-MM-DD); data strictly after it is excluded. */
+  /** asOf cutoff date (ISO YYYY-MM-DD); NAV points strictly after it are excluded (other sources stay as collected). */
   asOfDate?: string
 }
 
@@ -174,9 +176,10 @@ export function parseAsOfDate(input: string | undefined, now: number = Date.now(
 }
 
 /**
- * Truncate the NAV series to points on or before the asOf cutoff. The sealed
- * snapshot then only carries data the report is allowed to use, and every
- * computed number traces to it.
+ * Truncate the NAV series to points on or before the asOf cutoff. Only the NAV
+ * series is cut: holdings, scale, asset allocation, published returns, and
+ * manager blocks remain collection-day snapshots, and the report's asOf line
+ * plus risk declaration say so explicitly.
  * @param raw - the collected raw sections.
  * @param asOfDate - normalized YYYY-MM-DD cutoff.
  * @returns the raw sections with the NAV series truncated.
@@ -240,18 +243,22 @@ export async function acquireSnapshot(
 
   /** A stored snapshot satisfies the asOf cutoff only when it was produced under the same one. */
   const matchesAsOf = (snapshot: FundSnapshot): boolean => asOfDate === undefined || snapshot.asOf === asOfDate
+  /** A cached snapshot is reusable only when it was computed with the configured parameters. */
+  const matchesParameters = (snapshot: FundSnapshot): boolean =>
+    snapshot.parameters.riskFreeRate === store.config.riskFreeRate &&
+    snapshot.parameters.tradingDaysPerYear === TRADING_DAYS_PER_YEAR
 
   if (offline) {
-    if (record !== null && matchesAsOf(record.snapshot)) return reuse(record.snapshot)
+    if (record !== null && matchesAsOf(record.snapshot) && matchesParameters(record.snapshot)) return reuse(record.snapshot)
     if (options.reportRootAbs !== undefined) {
-      const disk = await readDiskSnapshot(options.reportRootAbs, code, asOfDate)
+      const disk = await readDiskSnapshot(options.reportRootAbs, code, asOfDate, store.config.riskFreeRate)
       if (disk !== null) return reuse(disk)
     }
     throw new OfflineGapError(code, asOfDate)
   }
 
   const ttlMs = store.config.cacheTtlHours * 3_600_000
-  if (record !== null && Date.now() - record.storedAt < ttlMs && matchesAsOf(record.snapshot)) {
+  if (record !== null && Date.now() - record.storedAt < ttlMs && matchesAsOf(record.snapshot) && matchesParameters(record.snapshot)) {
     return reuse(record.snapshot)
   }
 

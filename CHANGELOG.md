@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **The configured per-request timeout applies to real tool calls.** `PoliteFetcher` now combines the caller signal with `AbortSignal.timeout(timeoutMs)` via `AbortSignal.any`; `signal ?? timeout` silently disabled the 15s timeout whenever `exec.signal` was present (every tool call).
+- **asOf wording matches what is actually truncated.** The overview, appendix, risk declaration, tool renderers, and five READMEs now say “only the NAV series is truncated; holdings/scale/published returns/manager remain collection-day snapshots” instead of claiming all data is cut at `asOfDate`.
+- **Missing published profit-comparison values are no longer padded with 0.** `profitComparison.valuePct` is `number | null`; the report renders `N/A（数据源未给出）` and the benchmark builder skips the row instead of computing an inflated excess return.
+- **Snapshot cache reuse is parameter-aware.** Domain/disk/TTL reuse now requires the stored `parameters.riskFreeRate` (and trading-day basis) to match the current config; a changed risk-free rate refetches online or fails loud offline.
+
 ## [0.5.3] - 2026-11-05
 
 ### Changed

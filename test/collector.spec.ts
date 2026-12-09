@@ -89,6 +89,17 @@ describe('PoliteFetcher', () => {
     await expect(fetcher.fetchText('u', 'r')).rejects.toThrowError(/aborted: timeout/u)
   })
 
+  it('still applies the configured timeout when the caller supplies a signal', async () => {
+    const hang = ((_url: string, init?: { signal?: AbortSignal }) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new Error(`aborted: ${String(init.signal?.reason)}`)))
+    })) as unknown as typeof fetch
+    const fetcher = new PoliteFetcher({ requestIntervalMs: 0, timeoutMs: 20, retries: 0 }, hang)
+    const caller = new AbortController()
+    await expect(fetcher.fetchText('u', 'r', caller.signal)).rejects.toThrowError(/aborted: TimeoutError/u)
+    // The timeout is ours, not the caller's cancellation.
+    expect(caller.signal.aborted).toBe(false)
+  })
+
   it('honours caller cancellation before fetching', async () => {
     const controller = new AbortController()
     controller.abort()

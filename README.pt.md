@@ -142,7 +142,7 @@ O `dsh-fund-research` divide uma pesquisa em quatro etapas — coletar → calcu
 - **Rastreabilidade como recurso principal** — antes de selar, cada número-chave é verificado contra o `snapshot.json` selado pelo serviço opcional [`dsh-data-quality`](https://github.com/topics/dsh-plugin) quando instalado, ou pelo verificador integrado isomórfico (`builtin-fallback`) caso contrário. A tabela do apêndice registra valor ↔ caminho ↔ veredito.
 - **Lacunas honestas** — uma fonte que falhou ou degradou produz uma declaração explícita de lacuna de dados na seção afetada. O plugin nunca preenche uma lacuna com um número inventado.
 - **Modo offline** — `offline: true` (configuração ou argumento da ferramenta) serve tudo da camada de snapshots do domínio de armazenamento ou do snapshot mais recente em disco, sem nenhuma requisição de saída. Ideal para testes e reprodução.
-- **Corte asOf** — `asOfDate` (ISO `YYYY-MM-DD`) trunca a série de NAV até essa data inclusive e marca o snapshot e o relatório com o corte; datas inválidas ou futuras falham ruidosamente.
+- **Corte asOf** — `asOfDate` (ISO `YYYY-MM-DD`) trunca a série de NAV até essa data inclusive e marca o snapshot e o relatório com o corte; posições, escala, retornos publicados e gestor continuam sendo instantâneos do dia da coleta, e o relatório declara explicitamente essa ressalva de look-ahead. Datas inválidas ou futuras falham ruidosamente.
 - **Retomada por checkpoint** — `<reportRoot>/.run-state.json` registra cada etapa (snapshot/relatório) com timestamps e impressão digital de entrada; `resume: true` continua da primeira etapa incompleta, reutiliza artefatos selados e rejeita impressão digital divergente.
 - **Registro de descoberta de fontes** — cada aquisição sela um `sources-discovery.json` gerado por código (lista de endpoints, resolução primária/de fallback, cobertura e lacunas por fonte, motivos de degradação) e o incorpora ao apêndice como declaração de fontes e lacunas.
 - **Fan-out multifundo** — `codes` aceita um array de códigos; cada fundo executa seu pipeline de forma independente com isolamento de falhas (falhas viram lacunas no resumo) e o resultado é um cartão-resumo (code / asOf / hash do selo / vereditos / motivo da falha).
@@ -163,7 +163,7 @@ O `dsh-fund-research` divide uma pesquisa em quatro etapas — coletar → calcu
 | `codes` | string[] | Vários códigos de seis dígitos: fan-out com isolamento de falhas por fundo (retorna um resumo). Exclusivo com `code`. |
 | `sections` | string[] | Seções a renderizar (`overview`/`performance`/`holdings`/`style`/`manager`/`benchmark`/`risk`/`disclaimer`). Padrão: todas. |
 | `offline` | boolean | Ler apenas a camada de snapshots (sem rede). Padrão: configuração do plugin. |
-| `asOfDate` | string | Data ISO 8601 (`YYYY-MM-DD`) de corte: só dados até essa data são usados (série de NAV truncada). Vazio = sem corte; datas futuras falham ruidosamente. |
+| `asOfDate` | string | Data ISO 8601 (`YYYY-MM-DD`) de corte: só a série de NAV é truncada até essa data; posições, escala, retornos publicados e gestor continuam sendo instantâneos do dia da coleta. Vazio = sem corte; datas futuras falham ruidosamente. |
 | `resume` | boolean | Retoma a execução registrada em `.run-state.json` a partir da primeira etapa incompleta (reutiliza artefatos selados); rejeita impressão digital divergente. Padrão: `false`. |
 | `includeComparison` | boolean | Renderiza uma seção determinística de comparação com a execução anterior segundo o registro de `.tracking.jsonl`; evidência ausente é declarada como lacuna. Padrão: `false`. |
 | `includeWalkForward` | boolean | Renderiza uma seção determinística de estabilidade fora da amostra (walk-forward): persistência de sinal e média/desvio em janelas móveis. Apenas descrição estatística, não previsão. Padrão: `false`. |
@@ -175,7 +175,7 @@ O `dsh-fund-research` divide uma pesquisa em quatro etapas — coletar → calcu
 |---|---|---|
 | `code` (obrigatório) | string | Código de fundo de seis dígitos. |
 | `offline` | boolean | Ler apenas a camada de snapshots. Padrão: configuração do plugin. |
-| `asOfDate` | string | Data ISO 8601 (`YYYY-MM-DD`) de corte: só dados até essa data são usados. Vazio = sem corte; datas futuras falham ruidosamente. |
+| `asOfDate` | string | Data ISO 8601 (`YYYY-MM-DD`) de corte: só a série de NAV é truncada; posições, escala, retornos publicados e gestor continuam sendo instantâneos do dia da coleta. Vazio = sem corte; datas futuras falham ruidosamente. |
 
 **Seções do relatório**: visão geral · decomposição de desempenho · penetração de posições · atribuição de estilo (simplificada) · perfil do gestor · comparação com benchmark e pares · declarações de risco e lacunas · aviso legal · apêndice: tabela de rastreabilidade. Cada número do apêndice de `report.md` carrega um veredito `verified` / `mismatch` / `not-found` / `unverifiable` contra `snapshot.json`; qualquer pessoa pode recalculá-lo a partir de `raw.*` com as convenções documentadas e auditar o plugin.
 

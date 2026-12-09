@@ -22,10 +22,16 @@ export function managerMetrics(summary: ManagerSummary, history: ManagerHistory 
     ? null
     : managedFunds.filter(fund => fund.returnPct > fund.peerAvgPct).length
 
-  const profitComparison = summary.profitCategories.map((label, index) => ({
-    label,
-    valuePct: summary.profitValues[index] ?? 0,
-  }))
+  // Never pad a missing published value with 0: a zero benchmark fabricates a
+  // comparison row (and an inflated excess return). Missing values stay null
+  // and the benchmark builder skips them.
+  const profitComparison = summary.profitCategories.map((label, index) => {
+    const value = summary.profitValues[index]
+    return {
+      label,
+      valuePct: typeof value === 'number' && Number.isFinite(value) ? value : null,
+    }
+  })
 
   return {
     tenureStart: current?.start ?? null,

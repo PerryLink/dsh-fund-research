@@ -142,7 +142,7 @@ isError=true; error.message=asOfDate must be a real calendar date, got "2024-02-
 - **La trazabilidad es la función estrella** — antes del sellado, cada cifra clave se verifica contra el `snapshot.json` sellado a través del servicio opcional [`dsh-data-quality`](https://github.com/topics/dsh-plugin) cuando está instalado, o del verificador integrado isomorfo (`builtin-fallback`) en caso contrario. La tabla del apéndice registra valor ↔ ruta ↔ veredicto.
 - **Huecos honestos** — una fuente fallida o degradada produce una declaración explícita de hueco de datos en la sección afectada. El plugin nunca rellena un hueco con una cifra inventada.
 - **Modo offline** — `offline: true` (configuración o argumento de la herramienta) sirve todo desde la capa de instantáneas del dominio de almacenamiento o desde la instantánea más reciente en disco, sin ninguna petición saliente. Ideal para pruebas y reproducción.
-- **Corte asOf** — `asOfDate` (ISO `YYYY-MM-DD`) trunca la serie de NAV a los datos hasta esa fecha inclusive y marca la instantánea y el informe con el corte; las fechas inválidas o futuras fallan de forma ruidosa.
+- **Corte asOf** — `asOfDate` (ISO `YYYY-MM-DD`) trunca la serie de NAV a los datos hasta esa fecha inclusive y marca la instantánea y el informe con el corte; las posiciones, la escala, los retornos publicados y el gestor siguen siendo instantáneas del día de recolección, y el informe declara explícitamente esa salvedad de look-ahead. Las fechas inválidas o futuras fallan de forma ruidosa.
 - **Reanudación por checkpoint** — `<reportRoot>/.run-state.json` registra cada etapa (instantánea/informe) con marcas de tiempo y huella de entrada; `resume: true` continúa desde la primera etapa incompleta, reutiliza los artefactos sellados y rechaza una huella que no coincida.
 - **Registro de descubrimiento de fuentes** — cada adquisición sella un `sources-discovery.json` generado por código (lista de endpoints, resolución primaria/de respaldo, cobertura y huecos por fuente, motivos de degradación) y lo integra en el apéndice como declaración de fuentes y huecos.
 - **Fan-out multifondo** — `codes` acepta un array de códigos; cada fondo ejecuta su pipeline de forma independiente con aislamiento de fallos (los fallos pasan al resumen como huecos) y el resultado es una tarjeta resumen (code / asOf / hash del sello / veredictos / motivo del fallo).
@@ -163,7 +163,7 @@ isError=true; error.message=asOfDate must be a real calendar date, got "2024-02-
 | `codes` | string[] | Varios códigos de seis dígitos: fan-out con aislamiento de fallos por fondo (devuelve un resumen). Excluyente con `code`. |
 | `sections` | string[] | Secciones a renderizar (`overview`/`performance`/`holdings`/`style`/`manager`/`benchmark`/`risk`/`disclaimer`). Por defecto: todas. |
 | `offline` | boolean | Solo leer la capa de instantáneas (sin red). Por defecto: configuración del plugin. |
-| `asOfDate` | string | Fecha ISO 8601 (`YYYY-MM-DD`) de corte: solo se usan datos hasta esa fecha (serie de NAV truncada). Vacío = sin corte; fechas futuras fallan ruidosamente. |
+| `asOfDate` | string | Fecha ISO 8601 (`YYYY-MM-DD`) de corte: solo se trunca la serie de NAV a esa fecha; posiciones, escala, retornos publicados y gestor siguen siendo instantáneas del día de recolección. Vacío = sin corte; fechas futuras fallan ruidosamente. |
 | `resume` | boolean | Reanuda la ejecución registrada en `.run-state.json` desde la primera etapa incompleta (reutiliza artefactos sellados); rechaza huellas que no coincidan. Por defecto: `false`. |
 | `includeComparison` | boolean | Renderiza una sección determinista de comparación con la última ejecución según el registro anterior de `.tracking.jsonl`; la evidencia ausente se declara como hueco. Por defecto: `false`. |
 | `includeWalkForward` | boolean | Renderiza una sección determinista de estabilidad fuera de muestra (walk-forward): persistencia de signo y media/desviación en ventanas móviles. Solo descripción estadística, no predicción. Por defecto: `false`. |
@@ -175,7 +175,7 @@ isError=true; error.message=asOfDate must be a real calendar date, got "2024-02-
 |---|---|---|
 | `code` (obligatorio) | string | Código de fondo de seis dígitos. |
 | `offline` | boolean | Solo leer la capa de instantáneas. Por defecto: configuración del plugin. |
-| `asOfDate` | string | Fecha ISO 8601 (`YYYY-MM-DD`) de corte: solo se usan datos hasta esa fecha. Vacío = sin corte; fechas futuras fallan ruidosamente. |
+| `asOfDate` | string | Fecha ISO 8601 (`YYYY-MM-DD`) de corte: solo se trunca la serie de NAV; posiciones, escala, retornos publicados y gestor siguen siendo instantáneas del día de recolección. Vacío = sin corte; fechas futuras fallan ruidosamente. |
 
 **Secciones del informe**: resumen · descomposición de rendimiento · penetración de posiciones · atribución de estilo (simplificada) · perfil del gestor · comparación con benchmark y pares · declaraciones de riesgo y huecos · descargo de responsabilidad · apéndice: tabla de trazabilidad. Cada cifra del apéndice de `report.md` lleva un veredicto `verified` / `mismatch` / `not-found` / `unverifiable` contra `snapshot.json`; cualquiera puede recalcularla desde `raw.*` con las convenciones documentadas y auditar el plugin.
 

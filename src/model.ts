@@ -320,8 +320,8 @@ export interface ManagerMetrics {
   managedFundCount: number | null
   /** Managed funds whose tenure return beat the peer average. */
   beatPeerCount: number | null
-  /** Profit-comparison triple from the pingzhongdata block. */
-  profitComparison: { label: string; valuePct: number }[]
+  /** Profit-comparison triple from the pingzhongdata block; `null` = the source did not publish that value. */
+  profitComparison: { label: string; valuePct: number | null }[]
 }
 
 /** One benchmark comparison row (see {@link BenchmarkMetrics}). */

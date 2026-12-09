@@ -61,7 +61,7 @@ export function benchmarkMetrics(history: ManagerHistory | null, manager: Manage
   const tenureReturnPct = manager.tenureReturnPct
   const rows: BenchmarkRow[] = []
   for (const entry of manager.profitComparison) {
-    if (entry.label === TENURE_LABEL || tenureReturnPct === null) continue
+    if (entry.label === TENURE_LABEL || tenureReturnPct === null || entry.valuePct === null) continue
     rows.push({
       label: entry.label,
       valuePct: entry.valuePct,

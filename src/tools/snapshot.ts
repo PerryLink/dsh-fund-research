@@ -46,7 +46,7 @@ function renderCard(value: SnapshotCardValue): string {
     `最新单位净值 ${value.latestNav}（${value.asOf}）；近1年 ${value.returns.year1}%、近6月 ${value.returns.month6}%、近3月 ${value.returns.month3}%、近1月 ${value.returns.month1}%`,
   ]
   if (value.asOfDate !== null) {
-    lines.push(`asOf 截点：${value.asOfDate}（仅采用不晚于该日期的数据）`)
+    lines.push(`asOf 截点：${value.asOfDate}（仅净值序列按该日期截断；持仓、规模、收益与经理等其余数据为采集日快照）`)
   }
   if (value.latestScaleYi !== null) lines.push(`最新规模 ${value.latestScaleYi} 亿元`)
   lines.push(`基金经理 ${value.manager}`)
@@ -91,7 +91,7 @@ export function buildSnapshotTool(deps: ToolDeps) {
     parameters: {
       code: { type: 'string', required: true, description: 'Six-digit fund code, e.g. "161725"' },
       offline: { type: 'boolean', description: 'Read the stored snapshot layer only (no network). Defaults to the plugin config.' },
-      asOfDate: { type: 'string', description: 'ISO 8601 date (YYYY-MM-DD) cutoff: only data on or before this date is used. Empty = no cutoff. Future dates fail loudly.' },
+      asOfDate: { type: 'string', description: 'ISO 8601 date (YYYY-MM-DD) cutoff: only the NAV series is truncated to on-or-before this date; holdings/scale/returns/manager remain collection-day snapshots and may be later. Empty = no cutoff. Future dates fail loudly.' },
     },
     output: {
       schema: {

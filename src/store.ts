@@ -177,7 +177,7 @@ const computedSchema = z.object({
     beatPeerCount: z.number().nullable(),
     profitComparison: z.array(z.object({
       label: z.string(),
-      valuePct: z.number(),
+      valuePct: z.number().nullable(),
     })),
   }),
   benchmark: z.object({

@@ -33,6 +33,58 @@ describe('buildBody', () => {
     }
   })
 
+  it('states that asOf truncates only the NAV series and declares the look-ahead caveat', async () => {
+    const snapshot = { ...buildFixtureSnapshot(await loadFixtures()), asOf: '2024-06-30' }
+    const body = buildBody(snapshot)
+    expect(body.markdown).toContain('净值序列仅按 2024-06-30 截断')
+    expect(body.markdown).toContain('为采集日快照，可能晚于截点')
+    expect(body.markdown).toContain('历史回看时请自行核对时点')
+    expect(body.markdown).not.toContain('仅采用不晚于')
+    const appendix = assembleAppendix(body.citations, {
+      engine: 'builtin-fallback',
+      result: { results: [] },
+    }, snapshot)
+    expect(appendix).toContain('净值序列仅按 2024-06-30 截断')
+    expect(appendix).toContain('为采集日（')
+    expect(appendix).not.toContain('仅采用不晚于')
+  })
+
+  it('renders N/A for a missing published profit value and emits no trace row for it', async () => {
+    const snapshot = buildFixtureSnapshot(await loadFixtures())
+    const gapped = {
+      ...snapshot,
+      computed: {
+        ...snapshot.computed,
+        manager: {
+          ...snapshot.computed.manager,
+          profitComparison: [
+            { label: '任期收益', valuePct: 56.04 },
+            { label: '同类平均', valuePct: null },
+          ],
+        },
+      },
+    }
+    const body = buildBody(gapped)
+    expect(body.markdown).toContain('同类平均 N/A（数据源未给出）')
+    expect(body.citations.some(citation => citation.label === '盈利对比·同类平均')).toBe(false)
+
+    const missingBenchmark = {
+      ...snapshot,
+      raw: {
+        ...snapshot.raw,
+        manager: { ...snapshot.raw.manager, profitCategories: ['任期收益', '同类平均'], profitValues: [56.04] },
+      },
+      computed: {
+        ...snapshot.computed,
+        manager: { ...snapshot.computed.manager, profitComparison: [{ label: '任期收益', valuePct: 56.04 }, { label: '同类平均', valuePct: null }] },
+        benchmark: { tenureReturnPct: 56.04, rows: [], peerRank: { managedFundCount: 0, beatPeerCount: 0, avgRank: null, avgTotal: null } },
+      },
+    }
+    const benchmarkBody = buildBody(missingBenchmark)
+    expect(benchmarkBody.markdown).toContain('未生成对应的基准对比行')
+    expect(benchmarkBody.markdown).not.toContain('| 同类平均 | 0.00%')
+  })
+
   it('declares gaps instead of inventing holdings when the source failed', async () => {
     const snapshot = buildFixtureSnapshot(await loadFixtures())
     const gapped = {

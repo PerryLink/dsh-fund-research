@@ -144,7 +144,7 @@ isError=true; error.message=asOfDate must be a real calendar date, got "2024-02-
 - **Traceability as a first-class feature** — before sealing, every key number is checked against the sealed `snapshot.json` through the optional [`dsh-data-quality`](https://github.com/topics/dsh-plugin) service when it is installed, or through the built-in isomorphic fallback checker (`builtin-fallback`) otherwise. The appendix table records value ↔ path ↔ verdict.
 - **Honest gaps** — a failed or degraded data source produces an explicit data-gap declaration in the affected section. The plugin never fills a gap with an invented number.
 - **Offline mode** — `offline: true` (config or tool argument) serves everything from the storage-domain snapshot layer or the newest on-disk version snapshot, with zero outbound requests. Ideal for tests and reproduction.
-- **asOf cutoff** — `asOfDate` (ISO `YYYY-MM-DD`) truncates the NAV series to data on or before that date and stamps the snapshot + report with the cutoff; invalid or future dates fail loudly.
+- **asOf cutoff** — `asOfDate` (ISO `YYYY-MM-DD`) truncates the NAV series to data on or before that date and stamps the snapshot + report with the cutoff; holdings, scale, published returns, and manager data remain collection-day snapshots, and the report declares that look-ahead caveat explicitly. Invalid or future dates fail loudly.
 - **Checkpoint resume** — `<reportRoot>/.run-state.json` records each pipeline stage (snapshot/report) with timestamps and an input fingerprint; `resume: true` continues from the first incomplete stage, reusing sealed artifacts, and rejects a fingerprint mismatch.
 - **Source discovery record** — every acquisition seals a code-generated `sources-discovery.json` (endpoint roster, primary/fallback resolution, per-source coverage and gaps, degradation reasons) and folds it into the report appendix as a data-source & gap declaration.
 - **Multi-fund fan-out** — `codes` accepts an array of fund codes; each fund runs the pipeline independently with per-fund failure isolation (failures become summary gaps), and the result is a summary card (code / asOf / seal hash / verdicts / failure reason).
@@ -165,7 +165,7 @@ isError=true; error.message=asOfDate must be a real calendar date, got "2024-02-
 | `codes` | string[] | Multiple six-digit fund codes: a fan-out with per-fund failure isolation (returns a summary). Mutually exclusive with `code`. |
 | `sections` | string[] | Section ids to render (`overview`/`performance`/`holdings`/`style`/`manager`/`benchmark`/`risk`/`disclaimer`). Default: all. |
 | `offline` | boolean | Read the snapshot layer only (no network). Default: plugin config. |
-| `asOfDate` | string | ISO 8601 date (`YYYY-MM-DD`) cutoff: only data on or before it is used (NAV series truncated). Empty = no cutoff; future dates fail loudly. |
+| `asOfDate` | string | ISO 8601 date (`YYYY-MM-DD`) cutoff: only the NAV series is truncated to that date; holdings, scale, published returns, and manager data remain collection-day snapshots. Empty = no cutoff; future dates fail loudly. |
 | `resume` | boolean | Resume the recorded `.run-state.json` run from the first incomplete stage (reuses sealed artifacts); rejects a fingerprint mismatch. Default: `false`. |
 | `includeComparison` | boolean | Render a deterministic comparison-with-last-run section against the previous `.tracking.jsonl` record; missing evidence is declared as a gap. Default: `false`. |
 | `includeWalkForward` | boolean | Render a deterministic out-of-sample stability summary (walk-forward): rolling-window return/Sharpe sign persistence and mean/std. Statistical description only, not a prediction. Default: `false`. |
@@ -177,7 +177,7 @@ isError=true; error.message=asOfDate must be a real calendar date, got "2024-02-
 |---|---|---|
 | `code` (required) | string | Six-digit fund code. |
 | `offline` | boolean | Read the snapshot layer only. Default: plugin config. |
-| `asOfDate` | string | ISO 8601 date (`YYYY-MM-DD`) cutoff: only data on or before it is used. Empty = no cutoff; future dates fail loudly. |
+| `asOfDate` | string | ISO 8601 date (`YYYY-MM-DD`) cutoff: only the NAV series is truncated; holdings, scale, published returns, and manager data remain collection-day snapshots. Empty = no cutoff; future dates fail loudly. |
 
 **Report sections**: overview · performance decomposition · holdings penetration · style attribution (simplified) · manager profile · benchmark & peer comparison · risk & gap declarations · disclaimer · appendix: traceability table. Every number in `report.md`'s appendix carries a `verified` / `mismatch` / `not-found` / `unverifiable` verdict against `snapshot.json`; anyone can recompute it from `raw.*` with the documented conventions and audit the plugin itself.
 
