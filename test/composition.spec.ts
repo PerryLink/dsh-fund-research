@@ -73,6 +73,9 @@ beforeAll(() => {
 }, 120_000)
 
 describe('Loader composition (built entry)', () => {
+  // 0.3.0: the composed graph cold-boots in several seconds on this drvfs
+  // workspace, close to the 5 s default, so each case budgets its runner spawn
+  // explicitly (the runner itself allows 120 s).
   it('mounts the plugin through the real Loader and registers both tools', () => {
     const configPath = join(temporaryRoot, 'valid.yml')
     writeFileSync(configPath, configFor(pathToFileURL(builtEntry).href, ['offline: true']))
@@ -84,7 +87,7 @@ describe('Loader composition (built entry)', () => {
     for (const name of ['fund_snapshot', 'fund_research']) {
       expect(summary.tools).toContain(name)
     }
-  })
+  }, 120_000)
 
   it('rejects invalid config through the Loader for the expected reason', () => {
     const entryUrl = pathToFileURL(builtEntry).href
@@ -100,7 +103,7 @@ describe('Loader composition (built entry)', () => {
     // contract note at the end of this file.
     expect(evidence.stderr, `the registry symptom replaced the real reason:\n${evidence.stderr}`)
       .not.toMatch(/fund_snapshot tool is missing from the tools registry/u)
-  })
+  }, 120_000)
 })
 
 // Loader-await contract the negative case below depends on.
