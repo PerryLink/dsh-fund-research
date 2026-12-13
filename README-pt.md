@@ -1,11 +1,12 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-hero-en-dark.webp">
-  <img src="https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-hero-en-light.webp" width="100%" alt="Capa do dsh-fund-research: à esquerda o título «Fund research»; à direita o apêndice de rastreabilidade selado de um relatório real — cinco números-chave do fundo 161725 (LOF A) (valor líquido 0.5617, retorno em 1 ano -27.27%, patrimônio 197.40 (RMB 100M), peso das três maiores posições 47.50%, exposição a renda variável 94.79%) cada um com o seu caminho em snapshot.json e a marca verified; o painel mostra verified 5 / mismatch 0 / not-found 0 / unverifiable 0 ao lado de um selo redondo">
-</picture>
+<img src="https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-tool-card-2026-12-13.png" width="100%" alt="Cartão real do resultado de dsh-fund-research: a chamada fund_research expandida na interface web do DeepSeek Harness, com os argumentos de entrada e a saída real">
+
+<sub>verificação de rastreabilidade verified 43 / mismatch 0 / not-found 0 / unverifiable 0; o cartão de instantâneo mostra NAV 0.5617 (2026-08-17), patrimônio 197,4 (RMB 100M) e gestor 侯昊; o mesmo turno também fez uma chamada real a fund_snapshot.</sub>
 
 # dsh-fund-research
+
+Versão atual `0.5.12`.
 
 **Informe um código de fundo de seis dígitos e receba um relatório de pesquisa selado, com cada número rastreável e cada lacuna declarada.**
 
@@ -44,6 +45,8 @@ Dê ao modelo um código de fundo de seis dígitos e o `dsh-fund-research` colet
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-flow-v5-dark.svg">
   <img src="https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-flow-v5-light.svg" width="100%" alt="Estrutura do dsh-fund-research: uma escada de quatro etapas — 1 COLLECT (fund_research chama pingzhongdata / F10 jjcc / F10 jjjl / push2 com intervalo de 1000ms, 2 tentativas e TTL de 12h) → 2 SNAPSHOT (snapshot.json: raw.* 10 blocos, computed.* 5 métricas, sha256 por fonte, asOf e gaps[], selado antes da verificação) → 3 COMPUTE (performance / holdings / style / manager como funções puras, riskFreeRate 0.02, anualização √250) → 4 VERIFY AND SEAL (snapshot.json, sources-discovery.json, report.md, manifest.json; verified 5 / mismatch 0); abaixo, um laço tracejado devolve cada número do relatório selado ao seu caminho em snapshot.json e ao seu veredito; o rodapé lista os arquivos selados, o motor de verificação e «lacunas declaradas, nunca preenchidas»">
 </picture>
+
+O hero do README é agora uma **captura real do cartão de resultado da ferramenta**, `docs/assets/dsh-fund-research-tool-card-2026-12-13.png`: a saída real da ferramenta foi transformada por `make-session.mjs` numa sessão fixture v4 validada pelo host, renderizada pela interface web do DSH v0.3.0-rc.1 num `DSH_HOME` isolado e capturada com Playwright (2026-12-13; este repositório não inclui `samples/quickstart`, pelo que a entrada é a entrada legal mínima construída a partir do esquema da ferramenta e do README, marcada `input_constructed: true` no spec; pipeline de captura: [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md)). Os banners hero antigos gerados, o diagrama de fluxo e as imagens de demonstração permanecem em `docs/assets/` para ligações externas.
 
 ![dsh-fund-research: mockup ilustrativo (saída real renderizada) de terminal](https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-demo.gif)
 

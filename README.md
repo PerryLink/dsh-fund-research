@@ -1,13 +1,12 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-hero-zh-dark.webp">
-  <img src="https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-hero-zh-light.webp" width="100%" alt="dsh-fund-research 封面：左侧标题「基金研究可回溯」；右侧是一份真实报告的封存数字回溯表——招商中证白酒指数(LOF)A（161725）的五个关键数字（最新单位净值 0.5617、近1年收益 -27.27%、最新规模 197.40 亿元、前三大合计 47.50%、股票仓位 94.79%）各自对回 snapshot.json 路径并标记 verified，底部 verified 5 / mismatch 0 / not-found 0 / unverifiable 0 与封存印章">
-</picture>
+<img src="https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-tool-card-2026-12-13.png" width="100%" alt="dsh-fund-research 真实工具结果卡片：DeepSeek Harness Web UI 中 fund_research 工具调用展开后的输入参数与真实输出">
+
+<sub>数字回溯 verified 43 / mismatch 0 / not-found 0 / unverifiable 0；快照卡最新净值 0.5617（2026-08-17）、规模 197.4 亿元、基金经理 侯昊；同一轮还真实调用了 fund_snapshot。</sub>
 
 # dsh-fund-research
 
-当前版本 `0.5.11`。
+当前版本 `0.5.12`。
 
 **输入六位基金代码，拿到一份每个数字都可回溯、缺口显式声明的封存研究报告。**
 
@@ -39,6 +38,8 @@ dsh plugin --profile <name> add dsh-fund-research
 <sub>社区插件，与 DeepSeek 官方无关。唯一仓库：<https://github.com/PerryLink/dsh-fund-research>（Gitee 为镜像）。</sub>
 
 ## 它是什么
+
+README 的 hero 已换成**真实工具结果截图** `docs/assets/dsh-fund-research-tool-card-2026-12-13.png`：工具的真实输出经 `make-session.mjs` 构造成宿主编校验通过的 v4 会话 fixture，再由隔离 `DSH_HOME` 中的 DSH v0.3.0-rc.1 Web UI 渲染并用 Playwright 截图（2026-12-13；本仓无 `samples/quickstart`，输入是按工具 schema/README 构造的最小合法输入，spec 中标注 `input_constructed: true`；采集管线见 [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md)）。程序生成的旧 hero、流程图与演示图保留在 `docs/assets/` 供外链使用。
 
 ![dsh-fund-research 终端输出示意渲染](https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-demo.gif)
 

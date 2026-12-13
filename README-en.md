@@ -1,13 +1,12 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-hero-en-dark.webp">
-  <img src="https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-hero-en-light.webp" width="100%" alt="dsh-fund-research cover: the headline 'Fund research' on the left; on the right the sealed trace appendix of a real report — five key numbers of fund 161725 (LOF A) (latest NAV 0.5617, 1-year return -27.27%, latest size 197.40 (RMB 100M), top-3 weight 47.50%, equity exposure 94.79%) each mapped to its snapshot.json path and marked verified; the tally strip reads verified 5 / mismatch 0 / not-found 0 / unverifiable 0 beside a round seal stamp">
-</picture>
+<img src="https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-tool-card-2026-12-13.png" width="100%" alt="dsh-fund-research real tool-result card: the fund_research call expanded in the DeepSeek Harness Web UI, showing its input arguments and the tool's real output">
+
+<sub>traceability check verified 43 / mismatch 0 / not-found 0 / unverifiable 0; the snapshot card shows latest NAV 0.5617 (2026-08-17), scale 197.4 (RMB 100M) and manager 侯昊; the same turn also made a real fund_snapshot call.</sub>
 
 # dsh-fund-research
 
-Current version `0.5.11`.
+Current version `0.5.12`.
 
 **Enter a six-digit fund code, get a sealed research report whose every number is traceable and whose gaps are declared.**
 
@@ -93,6 +92,8 @@ Give the model a six-digit fund code and `dsh-fund-research` collects that fund'
 **Uninstall**: `dsh plugin --profile web remove dsh-fund-research` (or remove the row from the profile patch).
 
 ### Examples
+
+The README hero is now a **real tool-result-card screenshot**, `docs/assets/dsh-fund-research-tool-card-2026-12-13.png`: the tool's genuine output was turned by `make-session.mjs` into a host-validated v4 session fixture, rendered by the DSH v0.3.0-rc.1 Web UI in an isolated `DSH_HOME`, and captured with Playwright (2026-12-13; this repository ships no `samples/quickstart`, so the input is the smallest legal input constructed from the tool schema and README and the spec flags it `input_constructed: true`; capture pipeline: [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md)). The generated older hero, flow and demo images stay in `docs/assets/` for external links.
 
 ![dsh-fund-research: illustrative terminal-output render](https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-demo.gif)
 

@@ -12,5 +12,36 @@
     "alt": "Animated dsh-fund-research terminal session",
     "caption": "Illustrative mockup: The same run, assembled line by line.",
     "illustrative": true
+  },
+  {
+    "path": "docs/assets/dsh-fund-research-tool-card-2026-12-13.png",
+    "kind": "tool-result-card",
+    "alt": "dsh-fund-research real tool-result card: the fund_research call expanded in the DeepSeek Harness Web UI, showing its input arguments and the tool's real output",
+    "caption": "Real screenshot: the DSH v0.3.0-rc.1 Web UI rendering the fund_research tool result from a fixture session built with the plugin's real output — the sealed report of 招商中证白酒指数(LOF)A (161725) with its traceability tally (verified 43 / mismatch 0 / not-found 0 / unverifiable 0) and declared gaps; the same turn made a real fund_snapshot call (latest NAV 0.5617, scale 197.4 亿元). Not a mockup.",
+    "real": true,
+    "input_constructed": true,
+    "dsh_version": "dsh-v0.3.0-rc.1",
+    "captured_at": "2026-12-13T14:00:09.003Z",
+    "viewport": "1440x900",
+    "session_fixture": "00-live/fleet-2026-12-13/assets/toolview-capture/fixtures-w/toolview-fund-research-20261213/session.v4.jsonl",
+    "session_id": "toolview-fund-research-20261213",
+    "generation_command": "DSH_HOME=<isolated> dsh web --no-open --port <p>  # then node fixtures-w/scripts/capture-real-w.mjs <token-url-file> toolview-fund-research-20261213 fund_research docs/assets/dsh-fund-research-tool-card-2026-12-13.png facts.json",
+    "selectors": {
+      "tool_card": "[data-tool=\"fund_research\"]",
+      "card_state_ok": "[data-tool=\"fund_research\"][data-state=\"ok\"]",
+      "expand_turn_process": "button[data-turn-process]",
+      "expand_tool_group": "button[data-process-activity]",
+      "expand_card": "[data-tool=\"fund_research\"] [data-disclosure-row]"
+    },
+    "assertions": [
+      "the fixture session declares 2 real tool calls (fund_snapshot on 161725 → fund_research on 161725, both offline); the capture expands the [data-tool=\"fund_research\"] card",
+      "card data-state == \"ok\"; the turn activity group \"tools\" (\"已调用工具\") is expanded",
+      "card innerText contains \"fund_research\", the input args {\"code\":\"161725\",\"offline\":true}",
+      "output is the tool's real render() text: \"招商中证白酒指数(LOF)A（161725）研究报告已封存 — 仅供研究参考，不构成投资建议\" + \"数字回溯表核查（builtin-fallback）：verified 43 / mismatch 0 / not-found 0 / unverifiable 0\" + \"采集方式：快照复用（offline）；章节：overview、performance、holdings、style、manager、benchmark、risk、disclaimer\"",
+      "the same fixture session contains the real fund_snapshot output (\"最新单位净值 0.5617\", \"最新规模 197.4 亿元\", \"前三大重仓\")",
+      "zero page errors; viewport 1440x900; PNG ≤ 400 KB"
+    ],
+    "image_sha256": "aff4717cdbc734c60808e517fa479e5fec8301a282d9dd9b32a5996d59cbabf1",
+    "image_bytes": 129966
   }
 ]

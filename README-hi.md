@@ -1,11 +1,12 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-hero-en-dark.webp">
-  <img src="https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-hero-en-light.webp" width="100%" alt="dsh-fund-research कवर: बाईं ओर शीर्षक «Fund research»; दाईं ओर एक वास्तविक रिपोर्ट का सीलबंद ट्रेस परिशिष्ट — फंड 161725 (LOF A) के पाँच प्रमुख आँकड़े (नवीनतम NAV 0.5617, 1-वर्षीय प्रतिफल -27.27%, नवीनतम आकार 197.40 (RMB 100M), शीर्ष-3 भार 47.50%, इक्विटी एक्सपोज़र 94.79%) हर एक snapshot.json पथ से जुड़ा और verified चिह्नित; नीचे verified 5 / mismatch 0 / not-found 0 / unverifiable 0 और एक गोल सील मुहर">
-</picture>
+<img src="https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-tool-card-2026-12-13.png" width="100%" alt="dsh-fund-research का वास्तविक टूल-परिणाम कार्ड: DeepSeek Harness Web UI में fund_research कॉल खुला हुआ, उसके इनपुट आर्ग्युमेंट और टूल का वास्तविक आउटपुट">
+
+<sub>ट्रेसबिलिटी जाँच verified 43 / mismatch 0 / not-found 0 / unverifiable 0; स्नैपशॉट कार्ड में नवीनतम NAV 0.5617 (2026-08-17), आकार 197.4 (RMB 100M) और प्रबंधक 侯昊; उसी टर्न में वास्तविक fund_snapshot कॉल भी हुआ।</sub>
 
 # dsh-fund-research
+
+वर्तमान संस्करण `0.5.12`।
 
 **छह अंकों का फंड कोड दें और ऐसी सील्ड रिसर्च रिपोर्ट पाएँ जिसका हर आँकड़ा ट्रेस करने योग्य हो और हर गैप स्पष्ट रूप से घोषित हो।**
 
@@ -44,6 +45,8 @@ dsh plugin --profile <name> add dsh-fund-research
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-flow-v5-dark.svg">
   <img src="https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-flow-v5-light.svg" width="100%" alt="dsh-fund-research संरचना: चार चरणों की सीढ़ी — 1 COLLECT (fund_research, pingzhongdata / F10 jjcc / F10 jjjl / push2 को 1000ms अंतराल, 2 पुनःप्रयास और 12h TTL के साथ कॉल करता है) → 2 SNAPSHOT (snapshot.json: raw.* 10 ब्लॉक, computed.* 5 मीट्रिक, प्रति-स्रोत sha256, asOf और gaps[], सत्यापन से पहले सीलबंद) → 3 COMPUTE (performance / holdings / style / manager शुद्ध फ़ंक्शन के रूप में, riskFreeRate 0.02, वार्षिकीकरण √250) → 4 VERIFY AND SEAL (snapshot.json, sources-discovery.json, report.md, manifest.json; verified 5 / mismatch 0); नीचे एक बिंदुदार वापसी लूप सीलबंद रिपोर्ट के हर आँकड़े को उसके snapshot.json पथ और निर्णय तक लौटाता है; पाद में सीलबंद फ़ाइलें, सत्यापन इंजन और «अंतराल घोषित, कभी नहीं भरे गए» लिखा है">
 </picture>
+
+README का hero अब **वास्तविक टूल-परिणाम स्क्रीनशॉट** है, `docs/assets/dsh-fund-research-tool-card-2026-12-13.png`: टूल का वास्तविक आउटपुट `make-session.mjs` से होस्ट द्वारा सत्यापित v4 सत्र fixture बनाया गया, अलग `DSH_HOME` में DSH v0.3.0-rc.1 Web UI ने उसे रेंडर किया और Playwright से स्क्रीनशॉट लिया गया (2026-12-13; इस रिपॉज़िटरी में `samples/quickstart` नहीं है, इसलिए इनपुट टूल स्कीमा और README से बनाया गया न्यूनतम वैध इनपुट है और spec में `input_constructed: true` के रूप में चिह्नित है; कैप्चर पाइपलाइन: [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md))। पुराने प्रोग्रामेटिक hero, फ़्लो डायग्राम और डेमो चित्र बाहरी लिंक के लिए `docs/assets/` में बने रहते हैं।
 
 ![dsh-fund-research का इलस्ट्रेटिव टर्मिनल-आउटपुट रेंडर](https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-demo.gif)
 
