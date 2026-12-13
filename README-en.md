@@ -7,7 +7,7 @@
 
 # dsh-fund-research
 
-Current version `0.5.10`.
+Current version `0.5.11`.
 
 **Enter a six-digit fund code, get a sealed research report whose every number is traceable and whose gaps are declared.**
 
@@ -94,9 +94,9 @@ Give the model a six-digit fund code and `dsh-fund-research` collects that fund'
 
 ### Examples
 
-![dsh-fund-research: real terminal run](https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-demo.gif)
+![dsh-fund-research: illustrative terminal-output render](https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-demo.gif)
 
-*Animated replay of a real run recorded in this repository.*
+*Illustrative mockup: animated frames rendered from the real command output in this repository (not a screenshot).*
 
 These are the plugin's real entry points; install once, then call one.
 
