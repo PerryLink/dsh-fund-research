@@ -7,9 +7,9 @@
  * @module dsh-fund-research/test/resume.spec
  */
 
-import { mkdir, readdir, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mountBase, unmountBase } from './harness.ts'
 import { buildFixtureSnapshot, FIXTURE_CODE, loadFixtures } from './fixtures.ts'
 import { fundResearchDomainSpec } from '../src/store.ts'
@@ -103,6 +103,63 @@ describe('run-state resume', () => {
         generator: 'dsh-fund-research@test',
       }
       await expect(runResearch(deps, FIXTURE_CODE, base.agent, { resume: true })).rejects.toThrow(/fingerprint mismatch/u)
+    } finally {
+      await unmountBase(base)
+    }
+  })
+
+  it('rejects a resume when a sealed report artifact was modified', async () => {
+    const base = await mountBase('resume-tampered')
+    try {
+      const domain = await base.ctx.storageDomain.open(fundResearchDomainSpec)
+      await domain.table('snapshots').put(FIXTURE_CODE, {
+        code: FIXTURE_CODE,
+        storedAt: Date.now(),
+        snapshot: buildFixtureSnapshot(await loadFixtures()),
+      })
+      const config = resolveConfig({ offline: true, reportRoot: 'fund-reports' })
+      const deps = {
+        ctx: base.ctx,
+        config,
+        store: { domain, config, fetcher: new PoliteFetcher({ requestIntervalMs: 0, timeoutMs: 1000, retries: 0 }, forbiddenFetch()) },
+        logger: undefined as never,
+        generator: 'dsh-fund-research@test',
+      }
+      const run = await runResearch(deps, FIXTURE_CODE, base.agent, {})
+      await writeFile(run.seal.reportPathAbs, `${await readFile(run.seal.reportPathAbs, 'utf8')}\nTAMPERED\n`, 'utf8')
+      await expect(runResearch(deps, FIXTURE_CODE, base.agent, { resume: true })).rejects.toThrow(/resume rejected/u)
+      await domain.close()
+    } finally {
+      await unmountBase(base)
+    }
+  })
+
+  it('does not reuse a version directory for two fresh runs in the same second', async () => {
+    const base = await mountBase('resume-same-second')
+    try {
+      const domain = await base.ctx.storageDomain.open(fundResearchDomainSpec)
+      await domain.table('snapshots').put(FIXTURE_CODE, {
+        code: FIXTURE_CODE,
+        storedAt: Date.now(),
+        snapshot: buildFixtureSnapshot(await loadFixtures()),
+      })
+      const config = resolveConfig({ offline: true, reportRoot: 'fund-reports' })
+      const deps = {
+        ctx: base.ctx,
+        config,
+        store: { domain, config, fetcher: new PoliteFetcher({ requestIntervalMs: 0, timeoutMs: 1000, retries: 0 }, forbiddenFetch()) },
+        logger: undefined as never,
+        generator: 'dsh-fund-research@test',
+      }
+      const spy = vi.spyOn(Date, 'now').mockReturnValue(1_755_600_000_000)
+      try {
+        const first = await runResearch(deps, FIXTURE_CODE, base.agent, {})
+        const second = await runResearch(deps, FIXTURE_CODE, base.agent, {})
+        expect(second.seal.version).not.toBe(first.seal.version)
+      } finally {
+        spy.mockRestore()
+      }
+      await domain.close()
     } finally {
       await unmountBase(base)
     }

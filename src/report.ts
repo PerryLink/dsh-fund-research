@@ -69,6 +69,15 @@ function buildOverview(snapshot: FundSnapshot): BuiltSection {
     lines.push(`- 最新规模：**${raw.scaleHistory.values[lastScaleIndex]} 亿元**（${raw.scaleHistory.dates[lastScaleIndex]}）`)
   }
   traces.push(trace('overview.stockPct', '最新股票仓位占净比', raw.assetAllocation.stockPct[raw.assetAllocation.stockPct.length - 1] ?? 0, `raw.assetAllocation.stockPct[${raw.assetAllocation.stockPct.length - 1}]`))
+  traces.push(
+    trace('overview.bondPct', '最新债券仓位占净比', raw.assetAllocation.bondPct[raw.assetAllocation.bondPct.length - 1] ?? 0, `raw.assetAllocation.bondPct[${raw.assetAllocation.bondPct.length - 1}]`),
+    trace('overview.cashPct', '最新现金仓位占净比', raw.assetAllocation.cashPct[raw.assetAllocation.cashPct.length - 1] ?? 0, `raw.assetAllocation.cashPct[${raw.assetAllocation.cashPct.length - 1}]`),
+    trace('overview.feeRate', '申购费率', raw.fees.rate, 'raw.fees.rate'),
+    trace('overview.feeSourceRate', '原申购费率', raw.fees.sourceRate, 'raw.fees.sourceRate'),
+    trace('overview.minSubscription', '最小申购金额', raw.fees.minSubscription, 'raw.fees.minSubscription'),
+    trace('overview.managerWorkTime', '经理从业年限', raw.manager.workTime, 'raw.manager.workTime'),
+    trace('overview.managerFundSize', '经理在管规模', raw.manager.fundSize, 'raw.manager.fundSize'),
+  )
   lines.push(
     `- 基金经理：**${raw.manager.name}**（从业 ${raw.manager.workTime}，在管 ${raw.manager.fundSize}）`,
     `- 最新资产配置：股票 ${raw.assetAllocation.stockPct[raw.assetAllocation.stockPct.length - 1]}% / 债券 ${raw.assetAllocation.bondPct[raw.assetAllocation.bondPct.length - 1]}% / 现金 ${raw.assetAllocation.cashPct[raw.assetAllocation.cashPct.length - 1]}%（${raw.assetAllocation.dates[raw.assetAllocation.dates.length - 1]}）`,
@@ -104,6 +113,10 @@ function buildPerformance(snapshot: FundSnapshot): BuiltSection {
     )
   })
   lines.push('', `无风险利率取 ${snapshot.parameters.riskFreeRate}（配置项），波动率年化系数 √${snapshot.parameters.tradingDaysPerYear}。`)
+  traces.push(
+    trace('performance.riskFreeRate', '无风险利率', snapshot.parameters.riskFreeRate, 'parameters.riskFreeRate'),
+    trace('performance.tradingDaysPerYear', '年化交易日系数', snapshot.parameters.tradingDaysPerYear, 'parameters.tradingDaysPerYear'),
+  )
   return { id: 'performance', markdown: lines.join('\n'), traces }
 }
 
@@ -128,9 +141,14 @@ function buildHoldings(snapshot: FundSnapshot): BuiltSection {
     '| 序号 | 代码 | 名称 | 占净值比例 | 持仓市值（万元） |',
     '|---|---|---|---|---|',
   ]
-  for (const row of holdings.rows) {
+  holdings.rows.forEach((row, index) => {
     lines.push(`| ${row.rank} | ${row.code} | ${row.name} | ${pct(row.navPct)} | ${row.marketValue10k} |`)
-  }
+    traces.push(
+      trace(`holdings.rows[${index}].rank`, `持仓排名·${row.code}`, row.rank, `raw.holdings.rows[${index}].rank`),
+      trace(`holdings.rows[${index}].navPct`, `占净值比例·${row.code}`, row.navPct, `raw.holdings.rows[${index}].navPct`),
+      trace(`holdings.rows[${index}].marketValue10k`, `持仓市值·${row.code}`, row.marketValue10k, `raw.holdings.rows[${index}].marketValue10k`),
+    )
+  })
   traces.push(
     trace('holdings.top10Pct', '前十大重仓合计占比', metrics.top10Pct, 'computed.holdings.top10Pct'),
     trace('holdings.top3Pct', '前三大重仓合计占比', metrics.top3Pct, 'computed.holdings.top3Pct'),
@@ -187,9 +205,17 @@ function buildStyle(snapshot: FundSnapshot): BuiltSection {
     '| 代码 | 名称 | 占净值 | 总市值（亿） | 规模分档 | 规模分位（持仓内） | PE（动态） | PB | 估值分档 |',
     '|---|---|---|---|---|---|---|---|---|',
   ]
-  for (const row of style.rows) {
+  style.rows.forEach((row, index) => {
     lines.push(`| ${row.code} | ${row.name} | ${pct(row.navPct)} | ${row.marketCapYi} | ${row.sizeBand} | 第${row.sizeQuintile}分位 | ${row.peDynamic} | ${row.pb} | ${row.valueBand} |`)
-  }
+    traces.push(
+      trace(`style.rows[${index}].navPct`, `占净值·${row.code}`, row.navPct, `computed.style.rows[${index}].navPct`),
+      trace(`style.rows[${index}].marketCapYi`, `总市值·${row.code}`, row.marketCapYi, `computed.style.rows[${index}].marketCapYi`),
+      trace(`style.rows[${index}].sizeQuintile`, `规模分位·${row.code}`, row.sizeQuintile, `computed.style.rows[${index}].sizeQuintile`),
+      trace(`style.rows[${index}].peDynamic`, `动态PE·${row.code}`, row.peDynamic, `computed.style.rows[${index}].peDynamic`),
+      trace(`style.rows[${index}].pb`, `PB·${row.code}`, row.pb, `computed.style.rows[${index}].pb`),
+    )
+  })
+  traces.push(trace('style.coverage', '估值覆盖持仓数', style.coverage, 'computed.style.coverage'))
   lines.push('', '规模分布（权重合计）：' + Object.entries(style.sizeDistribution).map(([band, value]) => `${band} ${pct(value)}`).join('，'))
   lines.push('估值分布（权重合计）：' + Object.entries(style.valueDistribution).map(([band, value]) => `${band} ${pct(value)}`).join('，'))
   for (const [band, value] of Object.entries(style.sizeDistribution)) {
@@ -212,6 +238,12 @@ function buildManager(snapshot: FundSnapshot): BuiltSection {
     `- 经理评分：综合 ${raw.manager.powerAvr}（${raw.manager.powerCategories.map((category, index) => `${category} ${raw.manager.powerData[index] ?? '?'}`).join('，')}；截止 ${raw.manager.powerAsOf}）`,
   )
   traces.push(trace('manager.powerAvr', '经理综合评分', raw.manager.powerAvr, 'raw.manager.powerAvr'))
+  traces.push(
+    trace('manager.star', '经理星级', raw.manager.star, 'raw.manager.star'),
+    trace('manager.workTime', '经理从业年限', raw.manager.workTime, 'raw.manager.workTime'),
+    trace('manager.fundSize', '经理在管规模', raw.manager.fundSize, 'raw.manager.fundSize'),
+    ...raw.manager.powerData.map((value, index) => trace(`manager.powerData[${index}]`, `经理评分·${raw.manager.powerCategories[index] ?? index}`, value, `raw.manager.powerData[${index}]`)),
+  )
 
   if (computed.manager.profitComparison.length > 0) {
     lines.push('- 盈利对比（数据源发布口径，截止 ' + raw.manager.profitAsOf + '）：' + computed.manager.profitComparison.map(entry => `${entry.label} ${entry.valuePct === null ? 'N/A（数据源未给出）' : pct(entry.valuePct)}`).join('，'))
@@ -235,6 +267,9 @@ function buildManager(snapshot: FundSnapshot): BuiltSection {
     traces.push(
       trace('manager.tenureStart', '本基金任职起始', computed.manager.tenureStart, 'computed.manager.tenureStart'),
       trace('manager.tenureReturnPct', '本基金任期回报', computed.manager.tenureReturnPct ?? 0, 'computed.manager.tenureReturnPct'),
+      ...(computed.manager.tenureDurationText === null ? [] : [trace('manager.tenureDurationText', '本基金任职时长', computed.manager.tenureDurationText, 'computed.manager.tenureDurationText')]),
+      ...(computed.manager.managedFundCount === null ? [] : [trace('manager.managedFundCount', '历任管理基金数', computed.manager.managedFundCount, 'computed.manager.managedFundCount')]),
+      ...(computed.manager.beatPeerCount === null ? [] : [trace('manager.beatPeerCount', '跑赢同类平均只数', computed.manager.beatPeerCount, 'computed.manager.beatPeerCount')]),
     )
   }
   return { id: 'manager', markdown: lines.join('\n'), traces }
@@ -273,6 +308,7 @@ function buildBenchmark(snapshot: FundSnapshot): BuiltSection {
       lines.push(`| ${row.label} | ${pct(row.valuePct)} | ${pct(row.fundPct)} | ${row.excessPct >= 0 ? '+' : ''}${row.excessPct.toFixed(2)} |`)
       traces.push(
         trace(`benchmark.rows[${index}].valuePct`, `基准回报·${row.label}`, row.valuePct, `computed.benchmark.rows[${index}].valuePct`),
+        trace(`benchmark.rows[${index}].fundPct`, `本基金回报·${row.label}`, row.fundPct, `computed.benchmark.rows[${index}].fundPct`),
         trace(`benchmark.rows[${index}].excessPct`, `超额收益·${row.label}`, row.excessPct, `computed.benchmark.rows[${index}].excessPct`),
       )
     })
@@ -287,9 +323,13 @@ function buildBenchmark(snapshot: FundSnapshot): BuiltSection {
     )
     traces.push(
       trace('benchmark.peerRank.beatPeerCount', '跑赢同类平均只数', benchmark.peerRank.beatPeerCount, 'computed.benchmark.peerRank.beatPeerCount'),
+      trace('benchmark.peerRank.managedFundCount', '在管基金只数', benchmark.peerRank.managedFundCount, 'computed.benchmark.peerRank.managedFundCount'),
     )
     if (benchmark.peerRank.avgRank !== null) {
       traces.push(trace('benchmark.peerRank.avgRank', '平均同类排名', benchmark.peerRank.avgRank, 'computed.benchmark.peerRank.avgRank'))
+      if (benchmark.peerRank.avgTotal !== null) {
+        traces.push(trace('benchmark.peerRank.avgTotal', '平均同类规模', benchmark.peerRank.avgTotal, 'computed.benchmark.peerRank.avgTotal'))
+      }
     }
   }
   return { id: 'benchmark', markdown: lines.join('\n'), traces }

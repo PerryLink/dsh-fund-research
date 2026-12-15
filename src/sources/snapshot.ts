@@ -99,7 +99,9 @@ export async function readDiskSnapshot(reportRoot: string, code: string, asOf?: 
     try {
       const text = await readFile(path.join(fundDir, entry, 'snapshot.json'), 'utf8')
       const parsed = fundSnapshotSchema.parse(JSON.parse(text)) as FundSnapshot
-      if (asOf !== undefined && parsed.asOf !== asOf) continue
+      // A snapshot collected under a cutoff must only satisfy a request with
+      // the same cutoff; a no-cutoff request must never reuse a truncated one.
+      if (parsed.asOf !== asOf) continue
       if (riskFreeRate !== undefined && parsed.parameters.riskFreeRate !== riskFreeRate) continue
       return parsed
     } catch {
@@ -242,7 +244,7 @@ export async function acquireSnapshot(
   })
 
   /** A stored snapshot satisfies the asOf cutoff only when it was produced under the same one. */
-  const matchesAsOf = (snapshot: FundSnapshot): boolean => asOfDate === undefined || snapshot.asOf === asOfDate
+  const matchesAsOf = (snapshot: FundSnapshot): boolean => snapshot.asOf === asOfDate
   /** A cached snapshot is reusable only when it was computed with the configured parameters. */
   const matchesParameters = (snapshot: FundSnapshot): boolean =>
     snapshot.parameters.riskFreeRate === store.config.riskFreeRate &&

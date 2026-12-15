@@ -169,7 +169,16 @@ export async function runResearch(
     }
   }
 
-  const now = Date.now()
+  let now = Date.now()
+  // Two fresh runs in the same second must not share a version directory.
+  if (recorded === undefined) {
+    for (;;) {
+      const candidate = path.join(reportRootAbs, code, versionStamp(now))
+      const exists = await readTextIfExists(path.join(candidate, 'snapshot.json'))
+      if (exists === null) break
+      now += 1000
+    }
+  }
   const version = recorded?.version ?? versionStamp(now)
   const versionDir = path.join(reportRootAbs, code, version)
   const state: RunState = recorded ?? newRunState(code, fingerprint, version, now)
@@ -190,6 +199,10 @@ export async function runResearch(
 
   const snapshotText = state.stages.snapshot.status === 'done' ? await readTextIfExists(snapshotPath) : null
   if (snapshotText !== null) {
+    const expectedSnapshotSha = state.report?.snapshotSha256
+    if (expectedSnapshotSha !== undefined && sha256Of(snapshotText) !== expectedSnapshotSha) {
+      throw new Error(`resume rejected: sealed snapshot bytes for fund ${code} no longer match the recorded hash (expected ${expectedSnapshotSha}, got ${sha256Of(snapshotText)})`)
+    }
     // Reuse the sealed snapshot — no re-collection.
     snapshot = fundSnapshotSchema.parse(JSON.parse(snapshotText)) as FundSnapshot
     sealedSnapshot = { path: snapshotPath, sha256: sha256Of(snapshotText) }
@@ -245,6 +258,9 @@ export async function runResearch(
   if (state.stages.report.status === 'done' && state.report !== undefined && manifestText !== null && reportText !== null) {
     // Idempotent resume: reuse the sealed report and manifest, no re-verification.
     const manifest = JSON.parse(manifestText) as ReportManifest
+    if (sha256Of(manifestText) !== state.report.manifestSha256 || sha256Of(reportText) !== state.report.reportSha256) {
+      throw new Error(`resume rejected: sealed report artifacts for fund ${code} no longer match the recorded hashes`)
+    }
     verdicts = { ...state.report.verdicts }
     outcome = {
       engine: manifest.verifyEngine === 'dsh-data-quality' ? 'dsh-data-quality' : 'builtin-fallback',

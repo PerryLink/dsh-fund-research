@@ -51,6 +51,18 @@ describe('PoliteFetcher', () => {
     expect(calls).toEqual(['u1', 'u2'])
   })
 
+  it('serializes concurrent requests through the shared pacing slot', async () => {
+    const starts: number[] = []
+    const fetcher = new PoliteFetcher({ requestIntervalMs: 40, timeoutMs: 1000, retries: 0 },
+      (async () => {
+        starts.push(Date.now())
+        return textResponse('ok')
+      }) as unknown as typeof fetch)
+    await Promise.all([fetcher.fetchText('u1', 'r'), fetcher.fetchText('u2', 'r')])
+    expect(starts).toHaveLength(2)
+    expect(starts[1]! - starts[0]!).toBeGreaterThanOrEqual(30)
+  })
+
   it('fails loud after exhausting the retry budget', async () => {
     let calls = 0
     const fetcher = new PoliteFetcher({ requestIntervalMs: 0, timeoutMs: 1000, retries: 1 },
@@ -158,6 +170,15 @@ describe('parseHoldingsPage edge cases', () => {
   it('fails loud when the holdings table has no thead', () => {
     const html = `<h4 class='t'>截止至 2026-06-30</h4><table><tbody><tr><td>1</td></tr></tbody></table>`
     expect(() => parseHoldingsPage(jjccPayload(html), FIXTURE_CODE)).toThrowError(/thead/u)
+  })
+
+  it('keeps the current holdings when the previous-quarter box is malformed', () => {
+    const current = `<h4 class='t'>截止至 2026-06-30</h4><table>${SIX_COL_HEAD}<tbody><tr><td>1</td><td>600519</td><td>贵州茅台</td><td>17.28%</td><td>1,000</td><td>1,000</td></tr></tbody></table>`
+    const previous = `<h4 class='t'>截止至 2026-03-31</h4><table>${SIX_COL_HEAD}<tbody><tr><td>1</td><td>600519</td><td>贵州茅台</td><td>17.28%</td><td>1,000</td><td>bad</td></tr></tbody></table>`
+    const detail = parseHoldingsPage(jjccPayload(current + previous), FIXTURE_CODE)
+    expect(detail.rows).toHaveLength(1)
+    expect(detail.previousRows).toEqual([])
+    expect(detail.previousAsOf).toBeNull()
   })
 })
 

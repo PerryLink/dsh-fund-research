@@ -29,8 +29,13 @@ describe('buildBody', () => {
     expect(body.citations.length).toBeGreaterThan(15)
     // Every citation path is rooted in the snapshot document.
     for (const citation of body.citations) {
-      expect(citation.path).toMatch(/^(raw|computed)\./u)
+      expect(citation.path).toMatch(/^(raw|computed|parameters)\./u)
     }
+    // Displayed numbers beyond the original key set are also traceable.
+    expect(body.citations.some(citation => citation.id === 'holdings.rows[0].marketValue10k')).toBe(true)
+    expect(body.citations.some(citation => citation.id === 'overview.feeRate')).toBe(true)
+    expect(body.citations.some(citation => citation.id === 'style.rows[0].peDynamic')).toBe(true)
+    expect(body.citations.some(citation => citation.id === 'benchmark.rows[0].fundPct')).toBe(true)
   })
 
   it('states that asOf truncates only the NAV series and declares the look-ahead caveat', async () => {

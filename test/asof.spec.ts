@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { PoliteFetcher } from '../src/sources/eastmoney.ts'
-import { acquireSnapshot, applyAsOfCutoff, parseAsOfDate } from '../src/sources/snapshot.ts'
+import { acquireSnapshot, applyAsOfCutoff, OfflineGapError, parseAsOfDate } from '../src/sources/snapshot.ts'
 import { dateOf } from '../src/metrics/performance.ts'
 import { resolveConfig } from '../src/config.ts'
 import { buildFixtureSnapshot, FIXTURE_CODE, loadFixtures } from './fixtures.ts'
@@ -74,6 +74,19 @@ describe('applyAsOfCutoff', () => {
     const snapshot = buildFixtureSnapshot(await loadFixtures())
     expect(() => applyAsOfCutoff(snapshot.raw, '1990-01-01')).toThrow(/fewer than 2 NAV points/u)
   })
+
+  it('formats the Eastmoney NAV timestamps by the China calendar day', () => {
+    // 2026-08-18 00:00 in Beijing is 2026-08-17T16:00:00Z.
+    expect(dateOf(Date.UTC(2026, 7, 17, 16, 0, 0))).toBe('2026-08-18')
+  })
+
+  it('does not include NAV points whose China date is after the cutoff', async () => {
+    const snapshot = buildFixtureSnapshot(await loadFixtures())
+    const raw = applyAsOfCutoff(snapshot.raw, '2026-08-17')
+    const last = raw.navTrend[raw.navTrend.length - 1]
+    expect(last).toBeDefined()
+    expect(dateOf(last!.t)).toBe('2026-08-17')
+  })
 })
 
 describe('acquireSnapshot with asOfDate', () => {
@@ -138,6 +151,46 @@ describe('acquireSnapshot with asOfDate', () => {
       const acquired = await acquireSnapshot(store, FIXTURE_CODE, { asOfDate: '2024-06-30' })
       expect(acquired.live).toBe(false)
       expect(acquired.snapshot.asOf).toBe('2024-06-30')
+      await domain.close()
+    } finally {
+      await unmountBase(base)
+    }
+  })
+
+  it('does not reuse an asOf snapshot for a request without a cutoff', async () => {
+    const base = await mountBase('asof-no-cutoff-reuse')
+    try {
+      const domain = await base.ctx.storageDomain.open(fundResearchDomainSpec)
+      const fixture = buildFixtureSnapshot(await loadFixtures())
+      const snapshot = { ...fixture, asOf: '2024-06-30' }
+      await domain.table('snapshots').put(FIXTURE_CODE, { code: FIXTURE_CODE, storedAt: Date.now(), snapshot })
+      const store = {
+        domain,
+        config: resolveConfig({ offline: false, cacheTtlHours: 12 }),
+        fetcher: new PoliteFetcher({ requestIntervalMs: 0, timeoutMs: 1000, retries: 0 }, stubFetch(await liveRoutes())),
+      }
+      const acquired = await acquireSnapshot(store, FIXTURE_CODE, {})
+      expect(acquired.live).toBe(true)
+      expect(acquired.snapshot.asOf).toBeUndefined()
+      await domain.close()
+    } finally {
+      await unmountBase(base)
+    }
+  })
+
+  it('does not serve an asOf snapshot to an offline request without a cutoff', async () => {
+    const base = await mountBase('asof-offline-no-cutoff')
+    try {
+      const domain = await base.ctx.storageDomain.open(fundResearchDomainSpec)
+      const fixture = buildFixtureSnapshot(await loadFixtures())
+      const snapshot = { ...fixture, asOf: '2024-06-30' }
+      await domain.table('snapshots').put(FIXTURE_CODE, { code: FIXTURE_CODE, storedAt: Date.now(), snapshot })
+      const store = {
+        domain,
+        config: resolveConfig({ offline: true }),
+        fetcher: new PoliteFetcher({ requestIntervalMs: 0, timeoutMs: 1000, retries: 0 }, (() => { throw new Error('network is forbidden in this test') }) as unknown as typeof fetch),
+      }
+      await expect(acquireSnapshot(store, FIXTURE_CODE, {})).rejects.toBeInstanceOf(OfflineGapError)
       await domain.close()
     } finally {
       await unmountBase(base)

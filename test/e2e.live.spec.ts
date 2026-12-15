@@ -80,7 +80,7 @@ describe.skipIf(!LIVE)('fund_research (live network)', () => {
     const lastPoint = raw.navTrend[raw.navTrend.length - 1]!
     expect(report).toContain(String(snapshot.computed.performance.latestNav))
     expect(snapshot.computed.performance.latestNav).toBeCloseTo(lastPoint.nav, 4)
-    expect(snapshot.computed.performance.latestDate).toBe(new Date(lastPoint.t).toISOString().slice(0, 10))
+    expect(snapshot.computed.performance.latestDate).toBe(new Date(lastPoint.t + 8 * 3_600_000).toISOString().slice(0, 10))
 
     // 2. One-year published return: report ← raw.returns.year1 (source-published口径).
     expect(report).toContain(`${raw.returns.year1}%`)

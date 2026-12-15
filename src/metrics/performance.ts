@@ -17,9 +17,17 @@ export const CALENDAR_DAYS_PER_YEAR = 365
 /** One calendar day in milliseconds. */
 const DAY_MS = 86_400_000
 
-/** Format epoch milliseconds as a YYYY-MM-DD (UTC) date. */
+/**
+ * Format epoch milliseconds as a YYYY-MM-DD date in China Standard Time.
+ * Tiantian Fund NAV timestamps are published at Beijing midnight (16:00 UTC
+ * the previous day), so formatting in UTC would shift every NAV date back
+ * one day.
+ */
+const CHINA_OFFSET_MS = 8 * 60 * 60 * 1000
+
+/** Format epoch milliseconds as a YYYY-MM-DD date in China Standard Time. */
 export function dateOf(t: number): string {
-  return new Date(t).toISOString().slice(0, 10)
+  return new Date(t + CHINA_OFFSET_MS).toISOString().slice(0, 10)
 }
 
 /** Round to 4 decimal places for stable, reproducible report numbers. */

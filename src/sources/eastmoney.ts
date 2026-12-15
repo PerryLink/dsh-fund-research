@@ -81,6 +81,18 @@ export function sha256Of(text: string): string {
  */
 export class PoliteFetcher {
   private nextSlotAt = 0
+  private slotQueue: Promise<void> = Promise.resolve()
+
+  /** Reserve the next outbound slot, serializing concurrent callers. */
+  private reserveSlot(): Promise<void> {
+    const reservation = this.slotQueue.then(async () => {
+      const wait = this.nextSlotAt - Date.now()
+      if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait))
+      this.nextSlotAt = Date.now() + this.policy.requestIntervalMs
+    })
+    this.slotQueue = reservation.catch(() => undefined)
+    return reservation
+  }
 
   /**
    * @param policy - pacing, timeout, and retry budget.
@@ -99,15 +111,12 @@ export class PoliteFetcher {
    * @returns the response text.
    */
   async fetchText(url: string, referer: string, signal?: AbortSignal): Promise<string> {
-    const wait = this.nextSlotAt - Date.now()
-    if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait))
-    this.nextSlotAt = Date.now() + this.policy.requestIntervalMs
-
     let lastError: unknown
     for (let attempt = 0; attempt <= this.policy.retries; attempt++) {
       if (signal?.aborted === true) throw new SourceFetchError(url, 'cancelled by caller')
       if (attempt > 0) await new Promise(resolve => setTimeout(resolve, 1000 * 2 ** (attempt - 1)))
       try {
+        await this.reserveSlot()
         // The configured per-request timeout must apply even when the caller
         // supplies its own cancellation signal; `signal ?? timeout` silently
         // disabled it on every real tool call (exec.signal is always present).
@@ -372,7 +381,15 @@ export function parseHoldingsPage(text: string, code: string): HoldingsDetail {
 
   const current = parseBox(boxes[0] ?? '')
   if (current.rows.length === 0) throw new SourceParseError(source, 'rows', 'current-quarter holdings table is empty')
-  const previous = boxes.length > 1 ? parseBox(boxes[1] ?? '') : null
+  let previous: { asOf: string; rows: HoldingRow[] } | null = null
+  if (boxes.length > 1) {
+    try {
+      previous = parseBox(boxes[1] ?? '')
+    } catch {
+      // A malformed previous quarter must not discard the current holdings.
+      previous = null
+    }
+  }
   return {
     asOf: current.asOf,
     rows: current.rows,
