@@ -9,6 +9,10 @@
  */
 
 import z from '@deepseek-ai/schemastery'
+import type { Volatile } from '@deepseek-ai/cordis'
+
+/** A field the Loader exposes as a live Volatile reference once marked `.volatile()`. */
+type LiveBoolean = boolean | Volatile<boolean>
 
 /** Raw plugin config — every field optional; {@link resolveConfig} supplies the defaults. */
 export interface Config {
@@ -19,13 +23,15 @@ export interface Config {
    * system prompt. Default false: the section would otherwise render for every
    * session in the profile, including sessions that never call fund tools.
    */
-  promptSection?: boolean
+  promptSection?: LiveBoolean
   /** Base URL of the Tiantian Fund pingzhongdata endpoint host. */
   eastmoneyBaseUrl?: string
   /** Base URL of the Tiantian Fund F10 host (fundf10). */
   f10BaseUrl?: string
   /** Base URL of the Eastmoney quote host (push2) used for per-stock valuation snapshots. */
   quoteBaseUrl?: string
+  /** Base URL of the Eastmoney fund-search suggestion host. */
+  searchBaseUrl?: string
   /** Fallback quote host tried per stock when the primary fails (Eastmoney's own delayed-quote host). Empty string disables the fallback. */
   quoteFallbackBaseUrl?: string
   /** Minimum gap between outbound requests in milliseconds (polite collection). Default 1000. */
@@ -39,11 +45,11 @@ export interface Config {
   /** Annual risk-free rate for the Sharpe ratio (0..0.2). Default 0.02. */
   riskFreeRate?: number
   /** Offline mode: never send requests; read the snapshot layer only. Default false. */
-  offline?: boolean
+  offline?: LiveBoolean
   /** Workspace-relative (or absolute) directory the versioned report tree is sealed into. Default `fund-reports`. */
   reportRoot?: string
   /** Fetch per-stock valuation quotes for style attribution. Default true. */
-  styleQuotes?: boolean
+  styleQuotes?: LiveBoolean
 }
 
 /** Fully resolved config handed to the runtime. */
@@ -53,6 +59,7 @@ export interface ResolvedConfig {
   readonly eastmoneyBaseUrl: string
   readonly f10BaseUrl: string
   readonly quoteBaseUrl: string
+  readonly searchBaseUrl: string
   readonly quoteFallbackBaseUrl: string
   readonly requestIntervalMs: number
   readonly timeoutMs: number
@@ -65,22 +72,30 @@ export interface ResolvedConfig {
 }
 
 /** Schemastery schema: the loader validates and fills defaults before `apply`. */
-export const Config: z<Config> = z.object({
+export const Config = z.object({
   enabled: z.boolean().default(true),
-  promptSection: z.boolean().default(false),
+  promptSection: z.boolean().default(false).volatile(),
   eastmoneyBaseUrl: z.string().default('https://fund.eastmoney.com'),
   f10BaseUrl: z.string().default('https://fundf10.eastmoney.com'),
   quoteBaseUrl: z.string().default('https://push2.eastmoney.com'),
+  searchBaseUrl: z.string().default('https://fundsuggest.eastmoney.com'),
   quoteFallbackBaseUrl: z.string().default('https://push2delay.eastmoney.com'),
   requestIntervalMs: z.number().default(1000),
   timeoutMs: z.number().default(15_000),
   retries: z.number().default(2),
   cacheTtlHours: z.number().default(12),
   riskFreeRate: z.number().default(0.02),
-  offline: z.boolean().default(false),
+  offline: z.boolean().default(false).volatile(),
   reportRoot: z.string().default('fund-reports'),
-  styleQuotes: z.boolean().default(true),
+  styleQuotes: z.boolean().default(true).volatile(),
 })
+
+/** Resolve a possibly-live boolean into a getter that always reads the current value. */
+function liveBoolean(field: LiveBoolean | undefined, fallback: boolean): () => boolean {
+  if (field === undefined) return () => fallback
+  if (typeof field === 'boolean') return () => field
+  return () => field.get()
+}
 
 /** Throw unless `value` is a positive safe integer. */
 function assertPositiveInt(name: string, value: number): void {
@@ -120,10 +135,12 @@ export function resolveConfig(config: Config = {}): ResolvedConfig {
   const eastmoneyBaseUrl = config.eastmoneyBaseUrl ?? 'https://fund.eastmoney.com'
   const f10BaseUrl = config.f10BaseUrl ?? 'https://fundf10.eastmoney.com'
   const quoteBaseUrl = config.quoteBaseUrl ?? 'https://push2.eastmoney.com'
+  const searchBaseUrl = config.searchBaseUrl ?? 'https://fundsuggest.eastmoney.com'
   const quoteFallbackBaseUrl = config.quoteFallbackBaseUrl ?? 'https://push2delay.eastmoney.com'
   assertBaseUrl('eastmoneyBaseUrl', eastmoneyBaseUrl)
   assertBaseUrl('f10BaseUrl', f10BaseUrl)
   assertBaseUrl('quoteBaseUrl', quoteBaseUrl)
+  assertBaseUrl('searchBaseUrl', searchBaseUrl)
   if (quoteFallbackBaseUrl !== '') assertBaseUrl('quoteFallbackBaseUrl', quoteFallbackBaseUrl)
 
   const requestIntervalMs = config.requestIntervalMs ?? 1000
@@ -142,20 +159,25 @@ export function resolveConfig(config: Config = {}): ResolvedConfig {
     throw new TypeError(`reportRoot must be a non-empty path, got ${JSON.stringify(reportRoot)}`)
   }
 
+  const promptSection = liveBoolean(config.promptSection, false)
+  const offline = liveBoolean(config.offline, false)
+  const styleQuotes = liveBoolean(config.styleQuotes, true)
+
   return {
     enabled: config.enabled ?? true,
-    promptSection: config.promptSection ?? false,
+    get promptSection() { return promptSection() },
     eastmoneyBaseUrl,
     f10BaseUrl,
     quoteBaseUrl,
+    searchBaseUrl,
     quoteFallbackBaseUrl,
     requestIntervalMs,
     timeoutMs,
     retries,
     cacheTtlHours,
     riskFreeRate,
-    offline: config.offline ?? false,
+    get offline() { return offline() },
     reportRoot: reportRoot.trim(),
-    styleQuotes: config.styleQuotes ?? true,
+    get styleQuotes() { return styleQuotes() },
   }
 }

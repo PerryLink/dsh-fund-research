@@ -15,10 +15,11 @@ import type { JobHooks, JobOutcome } from '@deepseek-ai/dsh-jobs'
 import type { Logger } from '@deepseek-ai/cordis'
 import type { ResolvedConfig } from '../config.ts'
 import type { FundSnapshot, ReportManifest } from '../model.ts'
+import { headlineOf, type FundHeadline } from '../headline.ts'
 import { acquireSnapshot, parseAsOfDate, type SnapshotStore } from '../sources/snapshot.ts'
 import { buildBody, assembleAppendix, sealReport, sealSnapshot, versionStamp, type SectionId, type SealResult } from '../report.ts'
 import { builtinVerifyCitations, verifyCitations, type VerifyOutcome } from '../verify-bridge.ts'
-import { appendAuditEvent, REPORT_EVENT, SNAPSHOT_EVENT } from '../events.ts'
+import { emitAuditEvent, REPORT_EVENT, SNAPSHOT_EVENT, type FundResearchAuditEvent, type ReportAuditData, type SnapshotAuditData } from '../events.ts'
 import { buildSourcesDiscovery, type SourcesDiscovery } from '../discovery.ts'
 import { renderWalkForwardSection, walkForwardSummary } from '../walkforward.ts'
 import { fundSnapshotSchema } from '../store.ts'
@@ -51,20 +52,46 @@ export function workspaceOf(agent: Agent | undefined): string {
   return typeof cwd === 'string' && cwd !== '' ? cwd : process.cwd()
 }
 
+/** The structural surface of the optional `ctx.workingDirectory` service. */
+interface WorkingDirectoryLike {
+  ensure?(agent: Agent, signal?: AbortSignal): Promise<string>
+  get?(session: Session): string | undefined
+}
+
+/**
+ * Resolve the workspace root for one execution. The effective directory comes
+ * from the optional `ctx.workingDirectory` service (so worktrees and
+ * `workspace-root/change` sessions land in the current checkout); profiles
+ * without that service fall back to the original Session header directory.
+ * @param ctx - plugin context that may provide `workingDirectory`.
+ * @param agent - the owning agent.
+ * @param signal - cancellation for the directory check.
+ * @returns the absolute workspace root.
+ */
+export async function resolveWorkspaceOf(
+  ctx: Context,
+  agent: Agent | undefined,
+  signal?: AbortSignal,
+): Promise<string> {
+  const service = ctx.get('workingDirectory') as unknown as WorkingDirectoryLike | undefined
+  if (agent !== undefined && service !== undefined) {
+    if (typeof service.ensure === 'function') return await service.ensure(agent, signal)
+    if (typeof service.get === 'function') {
+      const cwd = service.get(agent.session)
+      if (typeof cwd === 'string' && cwd !== '') return cwd
+    }
+  }
+  return workspaceOf(agent)
+}
+
 /** Resolve the absolute report root for one execution. */
 export function reportRootOf(config: ResolvedConfig, workspace: string): string {
   return path.isAbsolute(config.reportRoot) ? path.resolve(config.reportRoot) : path.resolve(workspace, config.reportRoot)
 }
 
-/** Append one audit event through the adaptive gate; a failed append never changes the tool outcome. */
-export function audit(agent: Agent | undefined, type: typeof REPORT_EVENT | typeof SNAPSHOT_EVENT, event: Record<string, unknown>): void {
-  const session = agent?.session as Session | undefined
-  if (session === undefined) return
-  try {
-    appendAuditEvent(session, type, event as never)
-  } catch {
-    // The tool result still logs the model-visible content.
-  }
+/** Emit one typed audit event; a failed listener never changes the tool outcome. */
+export function audit(ctx: Context, type: FundResearchAuditEvent, event: SnapshotAuditData | ReportAuditData): void {
+  emitAuditEvent(ctx, type, event)
 }
 
 /** Source-hash map for the snapshot audit event. */
@@ -82,6 +109,8 @@ export interface ResearchOptions {
   sections?: readonly SectionId[]
   offline?: boolean
   signal?: AbortSignal
+  /** Optional stage callback; the background producer feeds it to `JobHandle.updateProgress`. */
+  onProgress?: (line: string) => void
   /** asOf cutoff date (ISO YYYY-MM-DD); NAV points strictly after it are excluded (other sources are collection-day snapshots). */
   asOfDate?: string
   /** Resume from `.run-state.json` when its fingerprint matches; mismatch fails loud. */
@@ -140,13 +169,14 @@ export async function runResearch(
   options: ResearchOptions = {},
 ): Promise<ResearchRun> {
   assertFundCode(code)
-  const workspace = workspaceOf(agent)
+  const workspace = await resolveWorkspaceOf(deps.ctx, agent, options.signal)
   const reportRootAbs = reportRootOf(deps.config, workspace)
   const asOfDate = parseAsOfDate(options.asOfDate)
   const resume = options.resume ?? false
   const offline = options.offline ?? deps.config.offline
   const includeComparison = options.includeComparison ?? false
   const includeWalkForward = options.includeWalkForward ?? false
+  const progress = options.onProgress ?? (() => undefined)
   const fingerprint = runFingerprint({
     code,
     sections: options.sections,
@@ -170,13 +200,19 @@ export async function runResearch(
   }
 
   let now = Date.now()
-  // Two fresh runs in the same second must not share a version directory.
+  // Two fresh runs in the same second must not share a version directory:
+  // claim it with an atomic mkdir instead of a racy existence check.
   if (recorded === undefined) {
+    await mkdir(path.join(reportRootAbs, code), { recursive: true })
     for (;;) {
       const candidate = path.join(reportRootAbs, code, versionStamp(now))
-      const exists = await readTextIfExists(path.join(candidate, 'snapshot.json'))
-      if (exists === null) break
-      now += 1000
+      try {
+        await mkdir(candidate, { recursive: false })
+        break
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+        now += 1000
+      }
     }
   }
   const version = recorded?.version ?? versionStamp(now)
@@ -199,6 +235,7 @@ export async function runResearch(
 
   const snapshotText = state.stages.snapshot.status === 'done' ? await readTextIfExists(snapshotPath) : null
   if (snapshotText !== null) {
+    progress('resuming sealed snapshot')
     const expectedSnapshotSha = state.report?.snapshotSha256
     if (expectedSnapshotSha !== undefined && sha256Of(snapshotText) !== expectedSnapshotSha) {
       throw new Error(`resume rejected: sealed snapshot bytes for fund ${code} no longer match the recorded hash (expected ${expectedSnapshotSha}, got ${sha256Of(snapshotText)})`)
@@ -218,6 +255,7 @@ export async function runResearch(
       }, now, false)
     }
   } else {
+    progress('collecting sources')
     const acquired = await acquireSnapshot(deps.store, code, {
       ...(options.offline === undefined ? {} : { offline: options.offline }),
       reportRootAbs,
@@ -227,9 +265,10 @@ export async function runResearch(
     snapshot = acquired.snapshot
     live = acquired.live
     discovery = acquired.discovery
+    progress('computing metrics')
     sealedSnapshot = await sealSnapshot(snapshot, versionDir)
     await sealDiscovery(discovery, versionDir)
-    audit(agent, SNAPSHOT_EVENT, {
+    audit(deps.ctx, SNAPSHOT_EVENT, {
       code: snapshot.code,
       name: snapshot.name,
       fetchedAt: snapshot.fetchedAt,
@@ -283,6 +322,7 @@ export async function runResearch(
     }
   } else {
     // Deterministic comparison against the previous tracking record.
+    progress('verifying citations')
     const comparisonMarkdown = includeComparison
       ? renderComparisonSection(
           (await readTracking(reportRootAbs)).filter(record => record.code === code).at(-1)?.comparison ?? null,
@@ -304,6 +344,7 @@ export async function runResearch(
     const extras = [comparisonMarkdown, walkForwardMarkdown].filter(section => section !== '').join('\n\n')
     const markdown = `${body.markdown}${extras === '' ? '' : `\n\n${extras}`}\n\n${appendix}\n`
 
+    progress('sealing report')
     seal = await sealReport(snapshot, markdown, {
       reportRootAbs,
       workspaceRoot: workspace,
@@ -329,9 +370,10 @@ export async function runResearch(
       manifestSha256: seal.manifestSha256,
       snapshotSha256: sealedSnapshot.sha256,
     })
+    progress('done')
   }
 
-  audit(agent, REPORT_EVENT, {
+  audit(deps.ctx, REPORT_EVENT, {
     code: snapshot.code,
     name: snapshot.name,
     version: seal.version,
@@ -353,6 +395,8 @@ export async function runResearch(
  */
 export interface JobOutputAppendLike {
   append(text: string, options?: { channel?: 'stdout' | 'stderr' | 'log' }): void
+  /** 0.3.0 producer face: replace the live progress line. Optional on older hosts. */
+  updateProgress?(line: string): void
 }
 
 /** The structural surface of the optional `ctx.jobs` service the review stage uses. */
@@ -434,6 +478,10 @@ export interface FundRunSummaryEntry {
   reportSha256: string | null
   verdicts: ResearchRun['verdicts'] | null
   reportPath: string | null
+  /** Data gaps declared by this fund's report; empty on failure. */
+  gaps: string[]
+  /** Bounded structured headline for programmatic comparison; `null` on failure. */
+  headline: FundHeadline | null
   error: string | null
 }
 
@@ -454,9 +502,16 @@ export async function runResearchFanOut(
   options: ResearchOptions = {},
 ): Promise<FundRunSummaryEntry[]> {
   const entries: FundRunSummaryEntry[] = []
-  for (const code of codes) {
+  for (const [index, code] of codes.entries()) {
+    const onProgress = options.onProgress
+    const runOptions = onProgress === undefined
+      ? options
+      : {
+          ...options,
+          onProgress: (line: string) => onProgress(`[${index + 1}/${codes.length}] ${code}: ${line}`),
+        }
     try {
-      const run = await runResearch(deps, code, agent, options)
+      const run = await runResearch(deps, code, agent, runOptions)
       entries.push({
         code,
         name: run.snapshot.name,
@@ -466,6 +521,8 @@ export async function runResearchFanOut(
         reportSha256: run.seal.manifest.reportSha256,
         verdicts: run.verdicts,
         reportPath: run.seal.reportPathRel,
+        gaps: run.snapshot.gaps,
+        headline: headlineOf(run.snapshot),
         error: null,
       })
     } catch (error) {
@@ -478,6 +535,8 @@ export async function runResearchFanOut(
         reportSha256: null,
         verdicts: null,
         reportPath: null,
+        gaps: [],
+        headline: null,
         error: error instanceof Error ? error.message : String(error),
       })
     }
@@ -545,7 +604,7 @@ export async function runSnapshotCard(
   options: { offline?: boolean, signal?: AbortSignal, asOfDate?: string } = {},
 ): Promise<SnapshotCardRun> {
   assertFundCode(code)
-  const workspace = workspaceOf(agent)
+  const workspace = await resolveWorkspaceOf(deps.ctx, agent, options.signal)
   const reportRootAbs = reportRootOf(deps.config, workspace)
   const { snapshot, live, discovery } = await acquireSnapshot(deps.store, code, {
     ...(options.offline === undefined ? {} : { offline: options.offline }),
@@ -566,7 +625,7 @@ export async function runSnapshotCard(
   const cardAbs = path.join(versionDir, 'snapshot-card.md')
   await writeFile(cardAbs, `${renderSnapshotCard(snapshot)}\n`, 'utf8')
 
-  audit(agent, SNAPSHOT_EVENT, {
+  audit(deps.ctx, SNAPSHOT_EVENT, {
     code: snapshot.code,
     name: snapshot.name,
     fetchedAt: snapshot.fetchedAt,

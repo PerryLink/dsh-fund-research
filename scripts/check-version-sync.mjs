@@ -11,6 +11,16 @@ const version = pkg.version
 const failures = []
 const warnings = []
 
+const versionSource = fs.existsSync(path.join(root, 'src', 'version.ts'))
+  ? fs.readFileSync(path.join(root, 'src', 'version.ts'), 'utf8')
+  : ''
+const sourceVersion = versionSource.match(/export const VERSION = '([^']+)'/u)?.[1] ?? null
+if (sourceVersion === null) {
+  warnings.push('src/version.ts has no VERSION constant')
+} else if (sourceVersion !== version) {
+  failures.push(`src/version.ts says ${sourceVersion}, package.json says ${version}`)
+}
+
 /** @param {string} file */
 const currentVersion = (file) => {
   if (!fs.existsSync(path.join(root, file))) return { found: false }
@@ -35,7 +45,7 @@ const dshVersions = pkg.dshWorkshop?.compatibility?.dshVersions
 if (!Array.isArray(dshVersions)) {
   warnings.push('dshWorkshop.compatibility.dshVersions is missing')
 } else {
-  for (const required of ['0.2.2-rc.5', '0.2.3-alpha.4']) {
+  for (const required of ['0.2.2-rc.5', '0.2.3-alpha.4', '0.3.0-rc.3']) {
     if (!dshVersions.includes(required)) failures.push(`dshVersions is missing ${required}`)
   }
 }

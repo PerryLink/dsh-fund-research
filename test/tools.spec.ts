@@ -71,6 +71,8 @@ async function mountOfflinePlugin(config: Record<string, unknown> = {}, extras: 
 describe('fund_snapshot (offline)', () => {
   it('seals the day-directory card and returns the canonical value', async () => {
     const base = await mountOfflinePlugin()
+    const auditEvents: string[] = []
+    base.ctx.on(SNAPSHOT_EVENT, () => { auditEvents.push('snapshot') })
     const result = await callTool(base, 'fund_snapshot', { code: FIXTURE_CODE })
     expect(result.isError).toBe(false)
     const value = result.value as Record<string, unknown>
@@ -88,9 +90,7 @@ describe('fund_snapshot (offline)', () => {
     expect(card).toContain('快照卡')
     expect(card).toContain('不构成投资建议')
 
-    // rc.2-shaped host: no append envelope → the adaptive gate skips the audit append.
-    const events = base.session.snapshotEvents().filter(event => event.type === 'fund-research/snapshot')
-    expect(events).toHaveLength(0)
+    expect(auditEvents).toEqual(['snapshot'])
   })
 
   it('rejects a malformed fund code loudly', async () => {
@@ -125,8 +125,8 @@ describe('tool contract (schema + canonical value + content blocks)', () => {
   it('registers fund_research with a sealed canonical value and text content blocks', async () => {
     const base = await mountOfflinePlugin()
     const definition = base.ctx.tools.get('fund_research')
-    expect(definition).toBeDefined()
-    const properties = (definition?.parameters as Record<string, unknown>).properties as Record<string, unknown>
+    if (definition === undefined) throw new Error('fund_research tool is not registered')
+    const properties = (definition.parameters as Record<string, unknown>).properties as Record<string, unknown>
     expect(properties?.code).toBeDefined()
     expect(properties?.background).toBeDefined()
 
@@ -144,8 +144,10 @@ describe('tool contract (schema + canonical value + content blocks)', () => {
     const base = await mountOfflinePlugin()
     const byName = new Map(base.ctx.tools.getAll().map(tool => [tool.name, tool]))
     expect(byName.get('fund_snapshot')?.description).toContain('snapshot')
-    expect(byName.get('fund_research')?.description).toContain('research')
-    const researchProperties = (byName.get('fund_research')?.parameters as Record<string, unknown>).properties as Record<string, unknown>
+    const research = byName.get('fund_research')
+    expect(research?.description).toContain('research')
+    if (research === undefined) throw new Error('fund_research tool is not registered')
+    const researchProperties = (research.parameters as Record<string, unknown>).properties as Record<string, unknown>
     expect(researchProperties?.background).toBeDefined()
   })
 })
@@ -361,12 +363,21 @@ describe('fund_snapshot card edges', () => {
 })
 
 describe('audit', () => {
-  it('never throws when the session append fails', () => {
-    const broken = { session: { append: () => { throw new Error('session down') } } }
-    expect(() => audit(broken as never, SNAPSHOT_EVENT, { code: '161725' })).not.toThrow()
+  it('never throws when a Cordis listener fails', () => {
+    const broken = {
+      emit: () => { throw new Error('listener down') },
+      logger: () => ({ warn: () => undefined }),
+    } as unknown as Context
+    expect(() => audit(broken, SNAPSHOT_EVENT, { code: '161725', name: 'x', fetchedAt: 1, live: false, sourceHashes: {}, gaps: [] })).not.toThrow()
   })
 
-  it('skips appending when there is no session', () => {
-    expect(() => audit(undefined, SNAPSHOT_EVENT, { code: '161725' })).not.toThrow()
+  it('emits on a healthy context', () => {
+    const calls: string[] = []
+    const healthy = {
+      emit: (type: string) => { calls.push(type) },
+      logger: () => ({ warn: () => undefined }),
+    } as unknown as Context
+    audit(healthy, SNAPSHOT_EVENT, { code: '161725', name: 'x', fetchedAt: 1, live: false, sourceHashes: {}, gaps: [] })
+    expect(calls).toEqual([SNAPSHOT_EVENT])
   })
 })

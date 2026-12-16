@@ -43,6 +43,22 @@ function fingerprintOf(config: ResolvedConfig, code: string): string {
 }
 
 describe('run-state resume', () => {
+  it('keeps every concurrent stage update in the shared run-state map', async () => {
+    const base = await mountBase('resume-concurrent')
+    try {
+      const reportRoot = path.join(base.workspace, 'state')
+      const states = ['000001', '000002', '000003'].map(code => newRunState(code, 'fingerprint', '20261216-000000', 1_755_600_000_000))
+      await Promise.all(states.map(state => markStageDone(reportRoot, state, 'snapshot', 1_755_600_000_000)))
+      const map = await readRunStateMap(reportRoot)
+      expect(Object.keys(map).sort()).toEqual(['000001', '000002', '000003'])
+      for (const state of states) {
+        expect(map[state.code]?.stages.snapshot.status).toBe('done')
+      }
+    } finally {
+      await unmountBase(base)
+    }
+  })
+
   it('resumes twice to the identical sealed report (idempotent)', async () => {
     const base = await mountBase('resume-twice')
     try {

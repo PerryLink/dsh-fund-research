@@ -6,7 +6,7 @@
  */
 
 import Loader from '@deepseek-ai/cordis-plugin-loader'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import * as plugin from '../src/index.ts'
 import { mountBase, unmountBase } from './harness.ts'
 import { buildFixtureSnapshot, FIXTURE_CODE, loadFixtures } from './fixtures.ts'
@@ -25,17 +25,20 @@ describe('export contract', () => {
 })
 
 describe('fiber disposal', () => {
-  it('removes both tools when its fiber is disposed', async () => {
+  it('removes all five tools when its fiber is disposed', async () => {
     const base = await mountBase('lifecycle-dispose')
     try {
       const fiber = await base.ctx.plugin(plugin as never, {} as never)
-      expect(base.ctx.tools.get('fund_snapshot')).toBeDefined()
-      expect(base.ctx.tools.get('fund_research')).toBeDefined()
+      for (const name of ['fund_snapshot', 'fund_research', 'fund_search', 'fund_compare', 'fund_portfolio']) {
+        expect(base.ctx.tools.get(name)).toBeDefined()
+      }
 
       await fiber.dispose()
 
-      expect(base.ctx.tools.get('fund_snapshot')).toBeUndefined()
-      expect(base.ctx.tools.get('fund_research')).toBeUndefined()
+      for (const name of ['fund_snapshot', 'fund_research', 'fund_search', 'fund_compare', 'fund_portfolio']) {
+        expect(base.ctx.tools.get(name)).toBeUndefined()
+      }
+      expect(base.ctx.get('fundResearch')).toBeUndefined()
     } finally {
       await unmountBase(base)
     }
@@ -47,6 +50,25 @@ describe('fiber disposal', () => {
       const fiber = await base.ctx.plugin(plugin as never, { enabled: false } as never)
       expect(base.ctx.tools.get('fund_snapshot')).toBeUndefined()
       expect(base.ctx.tools.get('fund_research')).toBeUndefined()
+      await fiber.dispose()
+    } finally {
+      await unmountBase(base)
+    }
+  })
+
+  it('suppresses the generic settings form when the settings service is present', async () => {
+    const base = await mountBase('lifecycle-settings')
+    const calls: Array<{ presentation: { auto?: boolean } }> = []
+    base.ctx.provide('settings' as never, {
+      configure: (presentation: { auto?: boolean }) => {
+        calls.push({ presentation })
+        return () => undefined
+      },
+    } as never)
+    try {
+      const fiber = await base.ctx.plugin(plugin as never, {} as never)
+      await vi.waitFor(() => { expect(calls).toHaveLength(1) })
+      expect(calls[0]?.presentation).toEqual({ auto: false })
       await fiber.dispose()
     } finally {
       await unmountBase(base)

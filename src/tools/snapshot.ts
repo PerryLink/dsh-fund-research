@@ -7,6 +7,7 @@
  */
 
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { FundSnapshot } from '../model.ts'
 import { sourceQualityOf, type SourceQualityEntry, type SourcesDiscovery } from '../discovery.ts'
 import { runSnapshotCard, type ToolDeps } from './shared.ts'
@@ -154,6 +155,7 @@ export function buildSnapshotTool(deps: ToolDeps) {
         additionalProperties: false,
       },
       render: (_args, value) => [{ type: 'text', text: renderCard(value) }],
+      presentationMeta: (_args, value) => ({ kind: 'snapshot', ...value }) as unknown as JsonValue,
     },
     presentCall: args => ({ card: 'generic', title: `fund_snapshot ${args.code}`, kind: 'fetch' }),
     async execute(args, exec) {

@@ -15,6 +15,7 @@ describe('resolveConfig', () => {
       eastmoneyBaseUrl: 'https://fund.eastmoney.com',
       f10BaseUrl: 'https://fundf10.eastmoney.com',
       quoteBaseUrl: 'https://push2.eastmoney.com',
+      searchBaseUrl: 'https://fundsuggest.eastmoney.com',
       quoteFallbackBaseUrl: 'https://push2delay.eastmoney.com',
       requestIntervalMs: 1000,
       timeoutMs: 15_000,
@@ -36,6 +37,26 @@ describe('resolveConfig', () => {
     expect(resolved.reportRoot).toBe('reports')
   })
 
+  it('reads volatile boolean fields live through their getters', () => {
+    let promptSection = false
+    let offline = false
+    let styleQuotes = true
+    const resolved = resolveConfig({
+      promptSection: { get: () => promptSection } as never,
+      offline: { get: () => offline } as never,
+      styleQuotes: { get: () => styleQuotes } as never,
+    })
+    expect(resolved.promptSection).toBe(false)
+    expect(resolved.offline).toBe(false)
+    expect(resolved.styleQuotes).toBe(true)
+    promptSection = true
+    offline = true
+    styleQuotes = false
+    expect(resolved.promptSection).toBe(true)
+    expect(resolved.offline).toBe(true)
+    expect(resolved.styleQuotes).toBe(false)
+  })
+
   it('accepts an empty quote fallback (disabled) but rejects a malformed one', () => {
     expect(resolveConfig({ quoteFallbackBaseUrl: '' }).quoteFallbackBaseUrl).toBe('')
     expect(() => resolveConfig({ quoteFallbackBaseUrl: 'not-a-url' })).toThrow(/quoteFallbackBaseUrl/u)
@@ -53,6 +74,7 @@ describe('resolveConfig', () => {
     expect(() => resolveConfig({ riskFreeRate: -0.1 })).toThrow(/riskFreeRate/u)
     expect(() => resolveConfig({ eastmoneyBaseUrl: 'not-a-url' })).toThrow(/eastmoneyBaseUrl/u)
     expect(() => resolveConfig({ eastmoneyBaseUrl: 'https://fund.eastmoney.com/' })).toThrow(/eastmoneyBaseUrl/u)
+    expect(() => resolveConfig({ searchBaseUrl: 'not-a-url' })).toThrow(/searchBaseUrl/u)
     expect(() => resolveConfig({ reportRoot: '  ' })).toThrow(/reportRoot/u)
     expect(() => resolveConfig({ cacheTtlHours: 0 })).toThrow(/cacheTtlHours/u)
   })

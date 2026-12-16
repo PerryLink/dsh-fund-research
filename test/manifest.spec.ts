@@ -46,6 +46,13 @@ describe('cordis.patch.yml manifest consistency', () => {
 
   it('declares the dsh.bundle manifest and the workshop schema', () => {
     expect(pkg.dsh?.bundle?.patch).toBe('./cordis.patch.yml')
+    expect(pkg.dsh?.client?.platform).toBe('web')
+    expect(pkg.dsh?.client?.inject).toEqual(expect.arrayContaining([
+      '@deepseek-ai/dsh-client-ui-plugin-manager',
+      '@deepseek-ai/dsh-client-ui-sidebar-right',
+    ]))
+    expect(pkg.exports?.['./client']).toBe('./client.js')
+    expect(pkg.files).toContain('client.js')
     expect(pkg.dshWorkshop?.schema).toBe('omdsh-workshop-package/v1')
     expect(pkg.dshWorkshop?.capability?.id).toBe('fund-research')
   })

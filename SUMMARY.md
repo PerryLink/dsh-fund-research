@@ -1,5 +1,7 @@
 # dsh-fund-research · 开发总结（v0.1.0）
 
+> Historical snapshot of the v0.1.0 delivery (2026-08-19). The authoritative current documentation is the five-language README, `AGENTS.md`, and `CHANGELOG.md`; this file is kept for project history.
+
 本文件记录本插件的交付物、验收结果、已知限制与后续建议。仓库：`D:\deepseek-harness\Project\Plugins\dsh-fund-research\`。
 
 ## 实现清单

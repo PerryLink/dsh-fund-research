@@ -25,9 +25,11 @@ async function mount(config: Record<string, unknown>) {
 }
 
 describe('promptSection', () => {
-  it('registers no global section by default', async () => {
+  it('registers a dormant global section by default', async () => {
     const { section, fiber } = await mount({})
-    expect(section).not.toHaveBeenCalled()
+    expect(section).toHaveBeenCalledTimes(1)
+    const registered = section.mock.calls[0]?.[0] as { text: (context: { scope?: unknown }) => string }
+    expect(registered.text({})).toBe('')
     await fiber.dispose()
   })
 
@@ -45,6 +47,9 @@ describe('promptSection', () => {
     expect(typeof registered.text).toBe('function')
     const text = (registered.text as (context: { scope?: unknown }) => string)({})
     expect(text).toContain('fund_snapshot')
+    expect(text).toContain('fund_search')
+    expect(text).toContain('fund_compare')
+    expect(text).toContain('fund_portfolio')
     expect(text).toContain('不构成投资建议')
     expect(text).not.toContain('你是基金研究助手')
     await fiber.dispose()

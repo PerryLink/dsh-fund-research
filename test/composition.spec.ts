@@ -76,7 +76,7 @@ describe('Loader composition (built entry)', () => {
   // 0.3.0: the composed graph cold-boots in several seconds on this drvfs
   // workspace, close to the 5 s default, so each case budgets its runner spawn
   // explicitly (the runner itself allows 120 s).
-  it('mounts the plugin through the real Loader and registers both tools', () => {
+  it('mounts the plugin through the real Loader and registers all tools', () => {
     const configPath = join(temporaryRoot, 'valid.yml')
     writeFileSync(configPath, configFor(pathToFileURL(builtEntry).href, ['offline: true']))
     const evidence = runRunner(configPath)
@@ -84,7 +84,7 @@ describe('Loader composition (built entry)', () => {
     const marker = evidence.stdout.match(/DSH_LOADER_RESULT (.+)$/mu)
     expect(marker).not.toBeNull()
     const summary = JSON.parse(marker![1]!) as { tools: string[] }
-    for (const name of ['fund_snapshot', 'fund_research']) {
+    for (const name of ['fund_snapshot', 'fund_research', 'fund_search', 'fund_compare', 'fund_portfolio']) {
       expect(summary.tools).toContain(name)
     }
   }, 120_000)

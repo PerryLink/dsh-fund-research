@@ -13,6 +13,7 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const required = [
   'lib/index.js',
   'lib/types/index.d.ts',
+  'client.js',
   'cordis.patch.yml',
   'skills/fund-research/SKILL.md',
 ]
@@ -22,6 +23,7 @@ for (const rel of required) {
 
 // 1. Syntax-check the host bundle (plain Node parse; no execution).
 execFileSync(process.execPath, ['--check', path.join(root, 'lib/index.js')], { stdio: 'inherit' })
+execFileSync(process.execPath, ['--check', path.join(root, 'client.js')], { stdio: 'inherit' })
 
 // 2. The ESM host face must import under plain Node (no tsx, no checkout paths).
 const index = await import(pathToFileURL(path.join(root, 'lib/index.js')).href)

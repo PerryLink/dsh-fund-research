@@ -6,13 +6,13 @@
 
 # dsh-fund-research
 
-Current version `0.5.13`.
+Current version `0.6.0`.
 
 **Enter a six-digit fund code, get a sealed research report whose every number is traceable and whose gaps are declared.**
 
 A research plugin for Chinese public mutual funds on DeepSeek Harness: it collects public data from Tiantian Fund / Eastmoney endpoints politely, computes every metric deterministically in code, and seals the report together with its source snapshot into your workspace — research only, not investment advice.
 
-Last verified on DeepSeek Harness `dsh-v0.3.0-rc.1` (2026-12-12).
+Last verified on DeepSeek Harness `dsh-v0.3.0-rc.3` (2026-12-16).
 
 [Install](#three-step-setup) · [Configuration](#configuration) · [FAQ](#faq) · [简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)
 
@@ -93,7 +93,7 @@ Give the model a six-digit fund code and `dsh-fund-research` collects that fund'
 
 ### Examples
 
-The README hero is now a **real tool-result-card screenshot**, `docs/assets/dsh-fund-research-tool-card-2026-12-13.png`: the tool's genuine output was turned by `make-session.mjs` into a host-validated v4 session fixture, rendered by the DSH v0.3.0-rc.1 Web UI in an isolated `DSH_HOME`, and captured with Playwright (2026-12-13; this repository ships no `samples/quickstart`, so the input is the smallest legal input constructed from the tool schema and README and the spec flags it `input_constructed: true`; capture pipeline: [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md)). The generated older hero, flow and demo images stay in `docs/assets/` for external links.
+The README hero is a **real tool-result-card screenshot**, `docs/assets/dsh-fund-research-tool-card-2026-12-13.png`: the tool's genuine output was turned by `make-session.mjs` into a host-validated v4 session fixture, rendered by the DSH v0.3.0-rc.1 Web UI in an isolated `DSH_HOME`, and captured with Playwright (2026-12-13; this repository ships no `samples/quickstart`, so the input is the smallest legal input constructed from the tool schema and README and the spec flags it `input_constructed: true`; capture pipeline: [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md)). The 0.6.0 Web cards are registered by `client.js`; this historical screenshot predates them and is kept as a real rc.1 capture. The generated older hero, flow and demo images stay in `docs/assets/` for external links.
 
 ![dsh-fund-research: illustrative terminal-output render](https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-demo.gif)
 
@@ -153,7 +153,11 @@ isError=true; error.message=asOfDate must be a real calendar date, got "2024-02-
 - **Read-only review** — after sealing, a `fund-review` job reviews the sealed artifacts (gap-declaration completeness, traceability-table consistency, disclaimer) and writes `review-note.md`; it skips gracefully (recorded in run-state) when no jobs service is present.
 - **Per-source quality signals** — every source carries deterministic quality metadata (`requested`/`succeeded`/`fieldsPresent`/`parseWarnings`/`degraded`), rendered in the appendix and surfaced in tool values so downstream can downweight (never hard-filter) a low-quality source.
 - **Walk-forward stability summary** — `includeWalkForward: true` adds an out-of-sample stability summary section: deterministic rolling-window return/Sharpe sign persistence and mean/std, explicitly labelled as statistical description only, not a prediction.
-- **Session audit events (host-dependent)** — `fund-research/snapshot` and `fund-research/report` log-only events carry the code, version directory, manifest hash, and gap list (model-visible ⟺ logged) *when the host admits out-of-repo event types*; on `0.1.2-alpha.1`–`0.1.5-alpha.1` hosts the known-type catalog is build-generated in-repo, so the gate appends nothing and the tool results plus sealed artifacts are the audit trail.
+- **Cross-fund workbench** — `fund_search` resolves a name, pinyin, or code to candidate funds; `fund_compare` aligns 2–8 funds on a common date, compares one `1y`/`3y`/`all` window, and aggregates top-10 common holdings; `fund_portfolio` analyzes user weights with a constant-weight portfolio NAV series and weighted top-10 exposure. Compare/portfolio runs seal their own versioned directories (copy snapshots + JSON + report + manifest) and declare failed funds/gaps.
+- **Web cards, service, and commands** — optional `client.js` registers locale-aware `tool.call.toolview` cards for all five tools; a read-only `ctx.fundResearch` service exposes `listReports`, `latestSnapshot`, and `latestHeadline`; `/fund-research list|latest|headline` works when the host exposes `commands`.
+- **Background jobs, live settings, and a report index** — `fund_compare` and `fund_portfolio` accept `background: true` and return a job handle; the plugin's row on the Plugins page exposes live `promptSection` / `offline` / `styleQuotes` toggles; the right sidebar's Fund reports tab reads the `fundResearch` session projection and opens sealed reports/manifests.
+- **Deterministic charts and richer report data** — the sealed report embeds SVG charts for NAV, drawdown, scale, allocation, and top holdings, and surfaces source-published performance evaluation, scale/allocation history, manager tenures, and managed funds. All displayed values remain in the traceability appendix.
+- **Typed Cordis audit events and progress** — `fund-research/snapshot` and `fund-research/report` are emitted through Cordis (listener failures are logged and never change tool outcomes). Background `fund_research` jobs forward progress lines to the host job handle.
 - **Methodology skill** — a bundled `fund-research` skill teaches the model the metric conventions, gap handling, and compliance wording. Computation stays in code.
 
 ### Tools & surfaces
@@ -180,6 +184,12 @@ isError=true; error.message=asOfDate must be a real calendar date, got "2024-02-
 | `offline` | boolean | Read the snapshot layer only. Default: plugin config. |
 | `asOfDate` | string | ISO 8601 date (`YYYY-MM-DD`) cutoff: only the NAV series is truncated; holdings, scale, published returns, and manager data remain collection-day snapshots. Empty = no cutoff; future dates fail loudly. |
 
+**Additional tools**:
+
+- `fund_search` — `query` (required: name, partial name, pinyin, or code) and `limit` (1–20, default 10). Returns candidates with type, latest NAV/date, manager, company, and source SHA-256; non-fund suggestions are filtered out.
+- `fund_compare` — `codes` (2–8 distinct six-digit codes, required), `window` (`1y`/`3y`/`all`, default `1y`), `offline`, `asOfDate`, `background` (default false; returns a job id). Returns aligned metrics, common top-10 holdings, per-fund failures, and sealed report/data/manifest paths.
+- `fund_portfolio` — `holdings` (required array of `{ code, weight }`, 1–8 funds, weights positive and summing to 1), `window`, `offline`, `asOfDate`, `background` (default false; returns a job id). All requested funds must resolve; it does not silently renormalize.
+
 **Report sections**: overview · performance decomposition · holdings penetration · style attribution (simplified) · manager profile · benchmark & peer comparison · risk & gap declarations · disclaimer · appendix: traceability table. Every number in `report.md`'s appendix carries a `verified` / `mismatch` / `not-found` / `unverifiable` verdict against `snapshot.json`; anyone can recompute it from `raw.*` with the documented conventions and audit the plugin itself.
 
 ## Configuration
@@ -199,7 +209,7 @@ Most-used keys:
 | `riskFreeRate` | `0.02` | Annual risk-free rate for the Sharpe ratio. |
 
 <details>
-<summary>Full configuration table (14 keys)</summary>
+<summary>Full configuration table (15 keys)</summary>
 
 | Key | Default | Description |
 |---|---|---|
@@ -207,6 +217,7 @@ Most-used keys:
 | `promptSection` | `false` | Register the short fund-research role statement in the deployment-wide system prompt. Off by default; `true` applies it to every session in the profile. |
 | `eastmoneyBaseUrl` | `https://fund.eastmoney.com` | Tiantian Fund pingzhongdata host. |
 | `f10BaseUrl` | `https://fundf10.eastmoney.com` | Tiantian Fund F10 host (holdings + manager pages). |
+| `searchBaseUrl` | `https://fundsuggest.eastmoney.com` | Eastmoney fund-search suggestion host (used by `fund_search`). |
 | `quoteBaseUrl` | `https://push2.eastmoney.com` | Eastmoney quote host for per-stock valuation snapshots. |
 | `quoteFallbackBaseUrl` | `https://push2delay.eastmoney.com` | Fallback quote host tried per stock when the primary fails (Eastmoney's own delayed-quote host); `''` disables it. |
 | `requestIntervalMs` | `1000` | Minimum gap between outbound requests (polite collection). |
@@ -219,6 +230,8 @@ Most-used keys:
 | `styleQuotes` | `true` | Fetch per-stock valuation quotes for style attribution. |
 
 </details>
+
+`promptSection`, `offline`, and `styleQuotes` are volatile: they can be edited without a profile reload from the Plugins page's `dsh-fund-research` row configuration. The row settings page writes through the host's profile editor; other keys stay in `cordis.patch.yml` and take effect after a reload.
 
 Example override in your profile patch:
 
@@ -237,7 +250,7 @@ Example override in your profile patch:
 <details>
 <summary>Where do the report and snapshot live? Does a rerun overwrite the previous one?</summary>
 
-Every successful seal writes an independent version directory `<reportRoot>/<code>/<YYYYMMDD-HHmmss>/` and never overwrites an older version; `.tracking.jsonl` is append-only, and `.run-state.json` records resume state. The `dsh_fund_research` storage domain keeps only the latest snapshot per fund (bounded by the `cacheTtlHours` reuse window). `reportRoot` may be a workspace-relative or absolute path.
+Every successful seal writes an independent version directory `<reportRoot>/<code>/<YYYYMMDD-HHmmss>/` and never overwrites an older version; `.tracking.jsonl` is append-only, and `.run-state.json` records resume state. Concurrent fresh runs claim distinct version directories with an atomic `mkdir`; `.run-state.json` updates use a cooperative lock plus atomic rename (best-effort and bounded). The `dsh_fund_research` storage domain keeps only the latest snapshot per fund (bounded by the `cacheTtlHours` reuse window). `reportRoot` may be a workspace-relative or absolute path.
 
 </details>
 
@@ -251,7 +264,7 @@ No. The parsers are strict by design: when a source's structure drifts, it throw
 <details>
 <summary>Does it fight other plugins over tool names, services, or events?</summary>
 
-No. The plugin registers no waterfall listener, no client slot, and no `webServer` prefix; its two tool names `fund_snapshot` / `fund_research` are independent; optional services (`jobs`, `skills`, `systemPrompt`, `dataQuality`) are read through `ctx.get` and skipped or degraded when absent instead of blocking the mount; the bundle patch only `insert`s its own row. See "Interoperability with other DSH plugins" for the point-by-point account.
+No. The plugin registers no waterfall listener and no `webServer` prefix; its five tool names are independent. It optionally registers Web tool-result cards, a row settings page, a right-sidebar report index, the read-only `fundResearch` service, the `fundResearch` session projection, `/fund-research` commands, and typed Cordis events. Optional services (`jobs`, `skills`, `systemPrompt`, `dataQuality`, `workingDirectory`, `commands`, `settings`, `sessionProjections`) are discovered through `ctx.get`/`ctx.inject` and skipped when absent instead of blocking the mount; the bundle patch only `insert`s its own row. See "Interoperability with other DSH plugins" for the point-by-point account.
 
 </details>
 
@@ -267,17 +280,16 @@ One `fund_research` run is a bounded number of HTTP requests plus pure-function 
 - Fund codes are validated as exactly six digits before touching a path or a URL; the report root resolves inside the session workspace.
 - Source payloads are hashed (SHA-256) at acquisition; the sealed manifest lets you detect silent upstream edits between runs.
 - Verification never blocks a seal: a broken optional `dsh-data-quality` service degrades to the built-in checker, and the engine used is recorded in the manifest and the appendix.
+- **Local-trust execution boundary.** The plugin writes with Node `fs` under the resolved report root and fetches through the host fetch implementation; it is intended for trusted local profiles and does not claim session-sandbox mediation or per-request approval. Compare/portfolio outputs are written under `<reportRoot>/compare/` and `<reportRoot>/portfolio/`.
 - See [SECURITY.md](SECURITY.md) for the reporting policy.
 
 ## Permissions & data
 
-- **Reads** the public Tiantian Fund / Eastmoney endpoints (`fund.eastmoney.com/pingzhongdata/*.js`, `fundf10.eastmoney.com` F10 pages, `push2.eastmoney.com` quotes) with a browser User-Agent and configurable polite pacing. No key, no login, no paid API, no anti-crawler circumvention.
-- **Writes** only under the configured report root inside the session workspace, plus the `dsh_fund_research` storage domain (latest snapshot per fund).
+- **Reads** the public Tiantian Fund / Eastmoney endpoints (`fund.eastmoney.com/pingzhongdata/*.js`, `fundf10.eastmoney.com` F10 pages, `push2.eastmoney.com` quotes, and `fundsuggest.eastmoney.com` for `fund_search`) with a browser User-Agent and configurable polite pacing. No key, no login, no paid API, no anti-crawler circumvention.
+- **Writes** only under the configured report root inside the session workspace (research, compare, and portfolio trees), plus the `dsh_fund_research` storage domain (latest snapshot per fund). The settings page writes only the three volatile row fields through the host's profile editor.
+- **Reads** the session event log to fold the `fundResearch` projection for its own tool calls/results; settings-page writes are delegated to the host's profile configuration editor.
 - **Never** evaluates remote JavaScript (the pingzhongdata block is scanned, never executed), never stores credentials, never trades.
-- Session events are log-only audit records that ride an adaptive gate in `src/events.ts`: they append only when the host admits an out-of-repo type — its known-type set covers the vocabulary, or its `Session.append` takes an `ignorable` envelope. From `0.1.2-alpha.1` on (including `0.1.5-alpha.1`) neither holds: `KNOWN_SESSION_EVENT_TYPES` is a build-generated in-repo catalog that excludes out-of-repo events by construction, and `Session.append` has no `ignorable` option, so the gate appends nothing — the tool results and sealed artifacts remain the reconstructable audit trail, and a failed append never changes a tool outcome.
-- 0.1.5-alpha.1 (adapted 2026-09-09): re-verified the gate on the new baseline — the catalog still excludes out-of-repo events and `Session.append` still cannot stamp an `ignorable` envelope, so audit-gate behavior is unchanged.
-- 0.1.5-rc.1 (adapted 2026-09-10): dependency pins move to the published 0.1.5-rc.1 line; no seam change affects this plugin's behavior.
-- 0.1.5-rc.2 (adapted 2026-09-11): dependency pins move to the published 0.1.5-rc.2 line; no seam change affects this plugin's behavior.
+- Audit records are typed Cordis events (`fund-research/snapshot`, `fund-research/report`) emitted by `src/events.ts`; listener failures are logged as warnings and never change a tool outcome. The historical session-event gate is removed.
 - The fund-research role statement is **opt-in** (`promptSection: true`) and, when enabled, is deployment-wide: it applies to every session in the profile that sees the fund tools, including sessions that never call them.
 
 ## Known limitations
@@ -285,16 +297,17 @@ One `fund_research` run is a bounded number of HTTP requests plus pure-function 
 - **Upstream structure drift.** The parsers are strict by design: if Tiantian Fund changes a `var Data_*` shape or an F10 table layout, the affected source throws a `SourceParseError` naming the field, and the section degrades to a declared gap (the core pingzhongdata block failing aborts the run loudly). This is deliberate — a silent misparse is worse than a declared gap.
 - **Style attribution is an estimation convention.** Fixed size bands (≥ CNY 100 bn / CNY 30–100 bn / < CNY 30 bn) and PE bands, plus within-holdings quintiles — no full-market distribution is consulted. The report labels this.
 - **Holdings are quarterly disclosure data** (disclosure lag); the F10 page carries the latest two quarters.
-- **Single-`code` calls are one fund; `codes` is a fan-out over multiple funds.** No cross-fund portfolio analysis, no PDF annual reports, no real-time quotes (the `fundgz.1234567.com.cn` realtime endpoint is dead and deliberately unused).
-- The Web UI "deliverables" turn row keys off mutation-tool call cards; this plugin's produced files surface through the tool call card's follow-along location (the fund's report directory), not per-file rows.
+- **Portfolio analysis is deliberately bounded.** `fund_compare` compares aligned windows and top-10 overlap; `fund_portfolio` assumes constant weights, implicit interval rebalancing, and only published top-10 holdings. Fees, taxes, slippage, full look-through, PDF annual reports, and real-time quotes are not modeled (the `fundgz.1234567.com.cn` realtime endpoint is dead and deliberately unused).
+- **Local-trust filesystem/network boundary.** Direct Node `fs` writes and host-fetch requests are not session-sandbox-mediated; install only in profiles you trust. The Web UI renders this plugin's outputs through custom tool-result cards and report/manifest links, not per-file "deliverables" rows.
+- **Settings and report-index boundaries.** The settings page edits only volatile fields. The report index is a per-session projection of tool-result metadata (not a cross-session report database) and appears only when the host's session-projections and right-sidebar services are present.
 
 ## Interoperability with other DSH plugins
 
-The plugin registers no waterfall listener and takes over no one else's event chain; it only provides two tools, an optional prompt section, an optional skill provider, and one storage domain. Point by point:
+The plugin registers no waterfall listener and takes over no one else's event chain; it provides five tools, an optional prompt section, an optional skill provider, one storage domain, one read-only service, one session projection, optional commands, optional Web cards, a row settings page, a right-sidebar report index, and typed Cordis events. Point by point:
 
-- **No tool-name collision.** It registers only the namespaced tools `fund_snapshot` and `fund_research`, and no bare name owned by a built-in tool or another plugin.
-- **No service-key collision.** It provides no service key; `jobs`, `skills`, `systemPrompt`, and `dataQuality` are read-only `ctx.get` lookups that are skipped quietly when absent.
-- **No slot or HTTP-route collision.** Pure host plugin: no client slot, no `webServer` prefix.
+- **No tool-name collision.** It registers only the namespaced tools `fund_snapshot`, `fund_research`, `fund_search`, `fund_compare`, and `fund_portfolio`, and no bare name owned by a built-in tool or another plugin.
+- **Service keys are namespaced.** It provides the read-only `fundResearch` service, the `fundResearch` session projection, and its own `dsh_fund_research` storage domain; `jobs`, `skills`, `systemPrompt`, `dataQuality`, `workingDirectory`, `commands`, `settings`, and `sessionProjections` are optional lookups/injects that are skipped quietly when absent.
+- **No HTTP-route collision.** No `webServer` prefix. The optional Web client registers `tool.call.toolview` renderers for its own five tool names, the `plugins.row.config` settings page, and the `sidebar.right.pane.tab` report index, all through host-declared slots.
 - **No patch-layer collision.** The bundle patch only `insert`s its own row and never overrides a built-in row's `config`.
 - **The optional dependency is a structural contract.** `dsh-data-quality` is consumed through a local structural interface (`src/verify-bridge.ts`), never imported; when the service is broken the plugin degrades to the built-in `builtin-fallback` checker and records the engine in the manifest and appendix.
 - **Storage-domain isolation.** Snapshots go into its own `dsh_fund_research` domain; the storage stack is composed by the profile through `dsh-base`, and the plugin neither replaces nor rewrites it.
@@ -304,11 +317,11 @@ The plugin registers no waterfall listener and takes over no one else's event ch
 
 | Surface | Status |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.3.0-rc.1` (verified 2026-12-12); `engines.dsh`: `>=0.2.2-0 <0.4.0-0`; DSH peer package ranges are in `package.json`. |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.3` (verified 2026-12-16); `engines.dsh`: `>=0.2.2-0 <0.4.0-0`; DSH peer package ranges are in `package.json`. |
 | Node | `^24.22.3 \|\| >=26.13.1` |
 | Package manager | `pnpm@11.7.0` |
-| Platforms | Windows / macOS / Linux (host-only plugin) |
-| Data sources | Tiantian Fund / Eastmoney public endpoints (no key, no login) |
+| Platforms | Windows / macOS / Linux (host plugin + optional Web client cards) |
+| Data sources | Tiantian Fund / Eastmoney public endpoints, including the fund-search suggestion API (no key, no login) |
 
 ## Ecosystem & quality
 
@@ -325,7 +338,7 @@ The plugin registers no waterfall listener and takes over no one else's event ch
 ```sh
 pnpm install
 pnpm run typecheck && pnpm run typecheck:ci && pnpm run typecheck:checkout   # types, incl. CI-strict ruler
-pnpm test                                     # 176 tests over real harness seams
+pnpm test                                     # 243 tests over real harness seams
 pnpm run test:e2e                             # opt-in LIVE-network E2E (LIVE_E2E=1)
 pnpm run build && pnpm run verify:artifacts   # tsdown + tsc declarations
 pnpm run verify:self-contained                # no out-of-repo dependency specs

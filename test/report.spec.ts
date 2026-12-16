@@ -6,6 +6,7 @@
  */
 
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -26,6 +27,12 @@ describe('buildBody', () => {
     expect(body.markdown).toContain('## 经理画像')
     expect(body.markdown).toContain('## 风险与缺口声明')
     expect(body.markdown).toContain('## 免责声明')
+    expect(body.markdown).toContain('### 规模与仓位趋势')
+    expect(body.markdown).toContain('### 历任经理')
+    expect(body.markdown).toContain('### 在管基金')
+    expect(body.markdown).toContain('数据源评价')
+    expect(body.markdown).toContain('charts/nav.svg')
+    expect(body.markdown).toContain('charts/holdings.svg')
     expect(body.citations.length).toBeGreaterThan(15)
     // Every citation path is rooted in the snapshot document.
     for (const citation of body.citations) {
@@ -36,6 +43,8 @@ describe('buildBody', () => {
     expect(body.citations.some(citation => citation.id === 'overview.feeRate')).toBe(true)
     expect(body.citations.some(citation => citation.id === 'style.rows[0].peDynamic')).toBe(true)
     expect(body.citations.some(citation => citation.id === 'benchmark.rows[0].fundPct')).toBe(true)
+    expect(body.citations.some(citation => citation.id === 'manager.managedFunds[0].returnPct')).toBe(true)
+    expect(body.citations.some(citation => citation.id.startsWith('overview.assetAllocation.stockPct['))).toBe(true)
   })
 
   it('states that asOf truncates only the NAV series and declares the look-ahead caveat', async () => {
@@ -188,6 +197,13 @@ describe('appendix + seal', () => {
       expect(manifest.snapshotSha256).toBe(sealedSnap.sha256)
       expect(manifest.gaps).toEqual([])
       expect(manifest.verifyEngine).toBe('builtin-fallback')
+      expect(seal.manifest.charts).toHaveLength(5)
+      for (const chart of seal.manifest.charts) {
+        const chartPath = path.join(versionDir, chart.file)
+        expect(existsSync(chartPath)).toBe(true)
+        expect(sha256Of(await readFile(chartPath, 'utf8'))).toBe(chart.sha256)
+      }
+      expect(reportText).toContain('charts/nav.svg')
 
       // Relative paths are workspace-relative with forward slashes.
       expect(seal.reportPathRel).toMatch(/^161725\/\d{8}-\d{6}\/report\.md$/u)

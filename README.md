@@ -6,13 +6,13 @@
 
 # dsh-fund-research
 
-当前版本 `0.5.13`。
+当前版本 `0.6.0`。
 
 **输入六位基金代码，拿到一份每个数字都可回溯、缺口显式声明的封存研究报告。**
 
 面向 DeepSeek Harness 的中国公募基金研究插件：从天天基金 / 东方财富公开端点礼貌采集，指标全部由代码确定性计算，报告与源快照一起封存进工作区——仅供研究，不构成投资建议。
 
-最近一次核验：DeepSeek Harness `dsh-v0.3.0-rc.1`（2026-12-12）。
+最近一次核验：DeepSeek Harness `dsh-v0.3.0-rc.3`（2026-12-16）。
 
 [安装](#三步上手) · [配置](#配置) · [FAQ](#faq) · [简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)
 
@@ -39,7 +39,7 @@ dsh plugin --profile <name> add dsh-fund-research
 
 ## 它是什么
 
-README 的 hero 已换成**真实工具结果截图** `docs/assets/dsh-fund-research-tool-card-2026-12-13.png`：工具的真实输出经 `make-session.mjs` 构造成宿主编校验通过的 v4 会话 fixture，再由隔离 `DSH_HOME` 中的 DSH v0.3.0-rc.1 Web UI 渲染并用 Playwright 截图（2026-12-13；本仓无 `samples/quickstart`，输入是按工具 schema/README 构造的最小合法输入，spec 中标注 `input_constructed: true`；采集管线见 [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md)）。程序生成的旧 hero、流程图与演示图保留在 `docs/assets/` 供外链使用。
+README 的 hero 是**真实工具结果截图** `docs/assets/dsh-fund-research-tool-card-2026-12-13.png`：工具的真实输出经 `make-session.mjs` 构造成宿主编校验通过的 v4 会话 fixture，再由隔离 `DSH_HOME` 中的 DSH v0.3.0-rc.1 Web UI 渲染并用 Playwright 截图（2026-12-13；本仓无 `samples/quickstart`，输入是按工具 schema/README 构造的最小合法输入，spec 中标注 `input_constructed: true`；采集管线见 [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md)）。0.6.0 的 Web 卡片由 `client.js` 注册；上图早于这些卡片，作为 rc.1 的真实采集记录保留。程序生成的旧 hero、流程图与演示图保留在 `docs/assets/` 供外链使用。
 
 ![dsh-fund-research 终端输出示意渲染](https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-demo.gif)
 
@@ -153,7 +153,11 @@ isError=true; error.message=asOfDate must be a real calendar date, got "2024-02-
 - **只读复核** —— 封存后派生 `fund-review` 只读复核 job（缺口声明完整性、数字回溯表一致性、免责声明）并写回 `review-note.md`；无 jobs 服务时优雅跳过（记录于状态文件）。
 - **逐源质量信号** —— 每源携带确定性质量元数据（`requested`/`succeeded`/`fieldsPresent`/`parseWarnings`/`degraded`），呈现在附录并进入工具值，供下游降权（而非硬过滤）低质量源。
 - **样本外稳定性摘要** —— `includeWalkForward: true` 追加「样本外稳定性摘要」章节：确定性滚动窗口的收益/夏普符号持续率与均值/标准差，显式标注仅为统计描述、不构成预测。
-- **会话审计事件（取决于宿主）** —— 宿主允许仓外事件类型时，`fund-research/snapshot` 与 `fund-research/report` 仅日志事件携带代码、版本目录、manifest 哈希与缺口清单（模型可见 ⟺ 已记录）；在 `0.1.2-alpha.1`–`0.1.5-alpha.1` 宿主上，已知类型目录是构建期生成的仓内清单，门控不追加任何事件，工具结果与封存产物即审计轨迹。
+- **跨基金工作台** —— `fund_search` 用名称、拼音或代码定位候选；`fund_compare` 在共同截止日上对齐 2–8 只基金的同一 `1y`/`3y`/`all` 窗口并聚合前十大共同重仓；`fund_portfolio` 分析用户权重下的常数权重组合 NAV 与加权前十大暴露。对比/组合各自封存版本目录（复制快照 + JSON + 报告 + manifest），逐基金声明失败与缺口。
+- **Web 卡片、服务与命令** —— 可选 `client.js` 为五个工具注册带 locale 的 `tool.call.toolview` 卡片；只读 `ctx.fundResearch` 服务提供 `listReports`/`latestSnapshot`/`latestHeadline`；宿主暴露 `commands` 时注册 `/fund-research list|latest|headline`。
+- **后台任务、实时设置与报告索引** —— `fund_compare` / `fund_portfolio` 接受 `background: true` 并返回 job handle；Plugins 页的 `dsh-fund-research` 行配置提供 `promptSection` / `offline` / `styleQuotes` 实时开关；右侧栏「基金报告索引」读取 `fundResearch` session projection 并打开封存报告/manifest。
+- **确定性图表与更完整的报告数据** —— 封存报告嵌入净值、回撤、规模、资产配置、前十大重仓的 SVG 图表，并展示数据源评价、规模/仓位历史、历任经理与在管基金；所有展示数字仍在回溯附录中。
+- **Cordis 审计事件与进度** —— `fund-research/snapshot` 与 `fund-research/report` 通过 Cordis 发出（监听器异常只记 warn，不改变工具结果）。后台 `fund_research` 任务把进度行转给宿主 job handle。
 - **方法论 skill** —— 内置 `fund-research` skill 教模型指标口径、缺口处理与合规话术；计算始终在代码里。
 
 ### 工具与表面
@@ -180,6 +184,12 @@ isError=true; error.message=asOfDate must be a real calendar date, got "2024-02-
 | `offline` | boolean | 只读快照层，默认取插件配置。 |
 | `asOfDate` | string | ISO 8601 日期（`YYYY-MM-DD`）截点：仅净值序列截断；持仓、规模、发布口径收益与经理等其余数据为采集日快照。空 = 无截点；未来日期响亮失败。 |
 
+**其余工具**：
+
+- `fund_search` —— `query`（必填：名称、部分名称、拼音或代码）与 `limit`（1–20，默认 10）。返回候选的类型、最新净值/日期、经理、公司及源 SHA-256；非基金建议会被过滤。
+- `fund_compare` —— `codes`（2–8 个不同六位代码，必填）、`window`（`1y`/`3y`/`all`，默认 `1y`）、`offline`、`asOfDate`、`background`（默认 false，返回 job id）。返回对齐指标、共同前十大重仓、逐基金失败项与封存的 report/data/manifest 路径。
+- `fund_portfolio` —— `holdings`（必填 `[{ code, weight }]`，1–8 只基金，权重为正且合计为 1）、`window`、`offline`、`asOfDate`、`background`（默认 false，返回 job id）。所有输入必须解析成功；不会静默重新归一化。
+
 **报告章节**：概览 · 业绩拆解 · 持仓穿透 · 风格归因（简版） · 经理画像 · 同类/指数基准对比 · 风险与缺口声明 · 免责声明 · 附录：数字回溯表。`report.md` 附录中每个数字都带 `verified` / `mismatch` / `not-found` / `unverifiable` 结论；任何人可用文档化口径从 `raw.*` 重算，对插件本身进行审计。
 
 ## 配置
@@ -199,7 +209,7 @@ isError=true; error.message=asOfDate must be a real calendar date, got "2024-02-
 | `riskFreeRate` | `0.02` | Sharpe 比率使用的年无风险利率。 |
 
 <details>
-<summary>完整配置表（14 个键）</summary>
+<summary>完整配置表（15 个键）</summary>
 
 | Key | 默认值 | 含义 |
 |---|---|---|
@@ -207,6 +217,7 @@ isError=true; error.message=asOfDate must be a real calendar date, got "2024-02-
 | `promptSection` | `false` | 把简短的基金研究角色说明注册到部署级 system prompt。默认关闭；`true` 会对 profile 内每个 session 生效。 |
 | `eastmoneyBaseUrl` | `https://fund.eastmoney.com` | 天天基金 pingzhongdata 主机。 |
 | `f10BaseUrl` | `https://fundf10.eastmoney.com` | 天天基金 F10 主机（持仓 + 经理页）。 |
+| `searchBaseUrl` | `https://fundsuggest.eastmoney.com` | 东方财富基金搜索建议主机（供 `fund_search` 使用）。 |
 | `quoteBaseUrl` | `https://push2.eastmoney.com` | 东方财富行情主机（个股估值快照）。 |
 | `quoteFallbackBaseUrl` | `https://push2delay.eastmoney.com` | 主行情主机失败时逐股重试的兜底主机（东方财富自有的延时行情主机）；设为 `''` 关闭。 |
 | `requestIntervalMs` | `1000` | 出站请求最小间隔（礼貌采集）。 |
@@ -219,6 +230,8 @@ isError=true; error.message=asOfDate must be a real calendar date, got "2024-02-
 | `styleQuotes` | `true` | 为风格归因抓取个股估值快照。 |
 
 </details>
+
+`promptSection`、`offline`、`styleQuotes` 是 volatile 字段：可在 Plugins 页的 `dsh-fund-research` 行配置中即时修改，无需重载 profile。行配置页通过宿主的 profile 编辑器写入；其他字段仍在 `cordis.patch.yml` 中，修改后需要重载。
 
 profile patch 覆盖示例：
 
@@ -237,7 +250,7 @@ profile patch 覆盖示例：
 <details>
 <summary>报告和快照存在哪？会不会覆盖上一次的结果？</summary>
 
-每次成功封存都写入独立版本目录 `<reportRoot>/<code>/<YYYYMMDD-HHmmss>/`，不覆盖旧版本；`.tracking.jsonl` 只做确定性追加，`.run-state.json` 记录续跑状态。存储域 `dsh_fund_research` 只保留每只基金的最新快照（受 `cacheTtlHours` 复用窗口约束）。`reportRoot` 可指向工作区内的相对路径或绝对路径。
+每次成功封存都写入独立版本目录 `<reportRoot>/<code>/<YYYYMMDD-HHmmss>/`，不覆盖旧版本；对比与组合另写 `<reportRoot>/compare/<version>/` 与 `<reportRoot>/portfolio/<version>/`。`.tracking.jsonl` 只做确定性追加，`.run-state.json` 记录续跑状态。同秒并发的新运行通过原子 `mkdir` 抢占不同版本目录；`.run-state.json` 更新使用协作锁与原子重命名（尽力而为、有超时）。存储域 `dsh_fund_research` 只保留每只基金的最新快照（受 `cacheTtlHours` 复用窗口约束）。`reportRoot` 可指向工作区内的相对路径或绝对路径。
 
 </details>
 
@@ -251,7 +264,7 @@ profile patch 覆盖示例：
 <details>
 <summary>会和其他插件抢工具名、服务或事件吗？</summary>
 
-不会。本插件不注册任何 waterfall 监听器、客户端 slot 或 `webServer` 前缀；两个工具名 `fund_snapshot` / `fund_research` 独立；可选服务（`jobs`、`skills`、`systemPrompt`、`dataQuality`）一律通过 `ctx.get` 读取，未挂载时跳过或降级而不是阻塞挂载；bundle patch 只 `insert` 自己一行。逐条说明见「与其他 DSH 插件的互操作性」。
+不会。本插件不注册 waterfall 监听器或 `webServer` 前缀；五个工具名独立；可选注册 Web 结果卡片、行设置页、右侧栏报告索引、只读 `fundResearch` 服务、`fundResearch` session projection、`/fund-research` 命令与带类型的 Cordis 事件。可选服务（`jobs`、`skills`、`systemPrompt`、`dataQuality`、`workingDirectory`、`commands`、`settings`、`sessionProjections`）通过 `ctx.get`/`ctx.inject` 发现，未挂载时跳过或降级而不是阻塞挂载；bundle patch 只 `insert` 自己一行。逐条说明见「与其他 DSH 插件的互操作性」。
 
 </details>
 
@@ -267,17 +280,16 @@ profile patch 覆盖示例：
 - 基金代码先校验为恰好六位数字才允许进入路径或 URL；报告根解析在会话工作区内。
 - 源载荷在采集时计算 SHA-256；封存 manifest 可检测两次运行之间的上游静默改动。
 - 核查永不阻塞封存：可选的 `dsh-data-quality` 服务故障时降级到内置核查器，所用引擎记录在 manifest 与附录中。
+- **本地信任边界**：插件用 Node `fs` 只在解析后的报告根下写入，并通过宿主 fetch 实现出站；面向受信任的本地 profile，不声称由 session 沙箱中介或逐请求审批。对比/组合分别写入 `<reportRoot>/compare/` 与 `<reportRoot>/portfolio/`。
 - 报告政策见 [SECURITY.md](SECURITY.md)。
 
 ## 权限与数据
 
-- **读取**天天基金 / 东方财富公开端点（`fund.eastmoney.com/pingzhongdata/*.js`、`fundf10.eastmoney.com` F10 页面、`push2.eastmoney.com` 行情），带浏览器 UA 与可配置的礼貌间隔。免 key、免登录、无付费 API、不绕反爬。
-- **只写**会话工作区内配置的报告根目录，以及 `dsh_fund_research` 存储域（每只基金最新快照）。
+- **读取**天天基金 / 东方财富公开端点（`fund.eastmoney.com/pingzhongdata/*.js`、`fundf10.eastmoney.com` F10 页面、`push2.eastmoney.com` 行情，以及 `fund_search` 使用的 `fundsuggest.eastmoney.com`），带浏览器 UA 与可配置的礼貌间隔。免 key、免登录、无付费 API、不绕反爬。
+- **只写**会话工作区内配置的报告根目录（研究、对比、组合三棵树），以及 `dsh_fund_research` 存储域（每只基金最新快照）。设置页只通过宿主的 profile 编辑器写入三个 volatile 行字段。
+- **读取** session 事件日志，仅用于折叠本插件工具调用/结果的 `fundResearch` projection；设置页写入由宿主的 profile 配置编辑器完成。
 - **绝不**执行远程 JavaScript（pingzhongdata 块只扫描不执行）、绝不存取凭据、绝不交易。
-- 会话事件为仅日志审计记录，走 `src/events.ts` 的自适应门：只有宿主允许仓外类型时才追加——其已知类型集合覆盖该词汇，或其 `Session.append` 接受 `ignorable` 信封。自 `0.1.2-alpha.1` 起（含 `0.1.5-alpha.1`）两者均不成立：`KNOWN_SESSION_EVENT_TYPES` 是构建期生成的仓内清单，按构造排除仓外事件；`Session.append` 也没有 `ignorable` 选项，因此门控不追加任何事件——工具结果与封存产物仍是可重建的审计轨迹，且追加失败永不改变工具结果。
-- 0.1.5-alpha.1（2026-09-09 已适配）：在新基线上复核门控——目录仍排除仓外事件，`Session.append` 仍无法盖 `ignorable` 信封，门控行为不变。
-- 0.1.5-rc.1（2026-09-10 已适配）：依赖钉号移至已发布的 0.1.5-rc.1 线；无接缝变化影响本插件行为。
-- 0.1.5-rc.2（2026-09-11 已适配）：依赖钉号移至已发布的 0.1.5-rc.2 线；无接缝变化影响本插件行为。
+- 审计记录是 `src/events.ts` 发出的带类型 Cordis 事件（`fund-research/snapshot`、`fund-research/report`）；监听器异常只记 warn，不改变工具结果。旧的 session 事件门控已移除。
 - 基金研究角色说明是**可选开启**的（`promptSection: true`）；开启后作用于整个部署：profile 内所有能看到基金工具的 session 都会带上它，包括从未调用过基金工具的 session。
 
 ## 已知限制
@@ -285,16 +297,17 @@ profile patch 覆盖示例：
 - **上游结构漂移风险。** 解析器刻意严格：天天基金一旦变更 `var Data_*` 结构或 F10 表布局，受影响源抛出指名字段的 `SourceParseError`，对应章节降级为显式缺口（核心 pingzhongdata 块失败则整次运行响亮失败）。这是有意设计——静默错解析比显式缺口更糟。
 - **风格归因是估算口径。** 固定规模分档（≥1000亿 / 300–1000亿 / <300亿）与 PE 分档，外加持仓内五分位——不查询全市场分布。报告中已标注。
 - **持仓为季度披露数据**（披露滞后）；F10 页携带最近两个季度。
-- **每次调用一只基金；不做组合分析、不解析 PDF 年报、不做实时盯盘**（`fundgz.1234567.com.cn` 实时估值端点已失效，刻意不用）。`codes` 只是多基金并行 fan-out，不是组合分析。
-- Web UI 的 deliverables 行由变更类工具的调用卡片驱动；本插件的产出文件经工具调用卡片的 follow-along 位置（该基金报告目录）呈现，而非逐文件行。
+- **组合分析有明确边界。** `fund_compare` 比较对齐窗口与前十大重叠；`fund_portfolio` 假设常数权重与区间末隐式再平衡，且只使用公开前十大重仓。不建模费用、税费、滑点、完整穿透、PDF 年报或实时盯盘（`fundgz.1234567.com.cn` 实时估值端点已失效，刻意不用）。
+- **本地信任的文件系统/网络边界。** 直接 Node `fs` 写入与宿主 fetch 请求不由 session 沙箱中介；只在受信任 profile 安装。Web UI 通过自定义工具结果卡片和报告/manifest 链接呈现本插件产物，而不是逐文件 deliverables 行。
+- **设置与报告索引的边界。** 设置页只编辑 volatile 字段。报告索引是工具结果元数据的 per-session projection（不是跨 session 报告库），且只在宿主提供 session-projections 与右侧栏服务时出现。
 
 ## 与其他 DSH 插件的互操作性
 
-本插件不注册任何 waterfall 监听器，不接管别人的事件链；它只提供两个工具、一个可选 prompt section、一个可选 skill provider 和一个存储域。逐条说明：
+本插件不注册任何 waterfall 监听器，不接管别人的事件链；它提供五个工具、一个可选 prompt section、一个可选 skill provider、一个存储域、一个只读服务、一个 session projection、可选命令、可选 Web 卡片、一个行设置页、一个右侧栏报告索引与带类型的 Cordis 事件。逐条说明：
 
-- **无工具名冲突。** 只注册 `fund_snapshot` 与 `fund_research` 两个带命名空间的工具，不占用内置工具或其他插件的裸名。
-- **无服务键冲突。** 不提供任何服务键；`jobs`、`skills`、`systemPrompt`、`dataQuality` 都是可选的 `ctx.get` 只读查找，未挂载时安静跳过。
-- **无 slot / HTTP 路由冲突。** 纯宿主插件，不注册客户端 slot，也不注册任何 `webServer` 前缀。
+- **无工具名冲突。** 只注册 `fund_snapshot`、`fund_research`、`fund_search`、`fund_compare`、`fund_portfolio` 五个带命名空间的工具，不占用内置工具或其他插件的裸名。
+- **服务键带命名空间。** 提供只读 `fundResearch` 服务、`fundResearch` session projection 和自己的 `dsh_fund_research` 存储域；`jobs`、`skills`、`systemPrompt`、`dataQuality`、`workingDirectory`、`commands`、`settings`、`sessionProjections` 都是可选查找/注入，未挂载时安静跳过。
+- **无 HTTP 路由冲突。** 不注册任何 `webServer` 前缀；可选 Web 客户端通过宿主声明的 slot 注册自己的五个 `tool.call.toolview` 渲染器、`plugins.row.config` 设置页与 `sidebar.right.pane.tab` 报告索引。
 - **无 patch 层冲突。** bundle patch 只 `insert` 自己那一行，从不覆写内置行的 `config`。
 - **可选依赖是结构契约。** `dsh-data-quality` 通过本地结构接口（`src/verify-bridge.ts`）消费，从不 import 该包；服务故障时降级为内置 `builtin-fallback` 核查器，引擎记录在 manifest 与附录中。
 - **存储域隔离。** 快照写进自己的 `dsh_fund_research` 存储域；存储栈由 profile 通过 `dsh-base` 组合，插件不替代、也不改写它。
@@ -304,11 +317,11 @@ profile patch 覆盖示例：
 
 | 组件 | 版本 |
 |---|---|
-| DeepSeek Harness | `dsh-v0.3.0-rc.1`（最近核验 2026-12-12）；`engines.dsh`：`>=0.2.2-0 <0.4.0-0`；DSH peer 包范围见 `package.json`。 |
+| DeepSeek Harness | `dsh-v0.3.0-rc.3`（最近核验 2026-12-16）；`engines.dsh`：`>=0.2.2-0 <0.4.0-0`；DSH peer 包范围见 `package.json`。 |
 | Node.js | `^24.22.3 \|\| >=26.13.1` |
 | 包管理器 | `pnpm@11.7.0` |
-| 平台 | Windows / macOS / Linux（纯宿主插件） |
-| 数据源 | 天天基金 / 东方财富公开端点（免 key、免登录） |
+| 平台 | Windows / macOS / Linux（宿主插件 + 可选 Web 客户端卡片） |
+| 数据源 | 天天基金 / 东方财富公开端点，含基金搜索建议 API（免 key、免登录） |
 
 ## 生态与质量
 
@@ -325,7 +338,7 @@ profile patch 覆盖示例：
 ```sh
 pnpm install
 pnpm run typecheck && pnpm run typecheck:ci && pnpm run typecheck:checkout   # 类型（含 CI 严格档）
-pnpm test                                     # 176 个真实接缝测试
+pnpm test                                     # 243 个真实接缝测试
 pnpm run test:e2e                             # 可选的真网 E2E（LIVE_E2E=1）
 pnpm run build && pnpm run verify:artifacts   # tsdown + tsc 声明
 pnpm run verify:self-contained                # 无出仓依赖规格

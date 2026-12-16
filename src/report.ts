@@ -12,6 +12,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { FundSnapshot, ReportManifest, TraceRow } from './model.ts'
 import { sha256Of } from './sources/eastmoney.ts'
+import { buildCharts } from './charts.ts'
 import type { VerifyOutcome } from './verify-bridge.ts'
 import { renderSourcesDiscoverySection, type SourcesDiscovery } from './discovery.ts'
 
@@ -87,6 +88,38 @@ function buildOverview(snapshot: FundSnapshot): BuiltSection {
     const top3 = raw.holdings.rows.slice(0, 3).map(row => `${row.name} ${row.navPct}%`).join('、')
     lines.push(`- 前三大重仓：${top3}（${raw.holdings.asOf}）`)
   }
+  if (raw.performanceEvaluation.avr !== '') {
+    lines.push(`- 数据源评价（发布口径）：综合 ${raw.performanceEvaluation.avr}（${raw.performanceEvaluation.categories.map((category, index) => `${category} ${raw.performanceEvaluation.data[index] ?? '?'}`).join('，')}）`)
+    traces.push(trace('overview.performanceEvaluation.avr', '数据源评价综合', raw.performanceEvaluation.avr, 'raw.performanceEvaluation.avr'))
+    raw.performanceEvaluation.data.forEach((value, index) => {
+      traces.push(trace(`overview.performanceEvaluation.data[${index}]`, `数据源评价·${raw.performanceEvaluation.categories[index] ?? index}`, value, `raw.performanceEvaluation.data[${index}]`))
+    })
+  }
+  if (raw.scaleHistory.dates.length > 0 || raw.assetAllocation.dates.length > 0) {
+    lines.push('', '### 规模与仓位趋势', '')
+    const scaleCount = raw.scaleHistory.dates.length
+    if (scaleCount > 0) {
+      lines.push('| 报告期 | 规模（亿） | 股票% | 债券% | 现金% |', '|---|---|---|---|---|')
+      for (let index = Math.max(0, scaleCount - 4); index < scaleCount; index++) {
+        const date = raw.scaleHistory.dates[index] ?? ''
+        const scale = raw.scaleHistory.values[index]
+        const allocationIndex = raw.assetAllocation.dates.indexOf(date)
+        const stock = allocationIndex < 0 ? null : raw.assetAllocation.stockPct[allocationIndex]
+        const bond = allocationIndex < 0 ? null : raw.assetAllocation.bondPct[allocationIndex]
+        const cash = allocationIndex < 0 ? null : raw.assetAllocation.cashPct[allocationIndex]
+        lines.push(`| ${date} | ${scale ?? '—'} | ${stock ?? '—'} | ${bond ?? '—'} | ${cash ?? '—'} |`)
+        if (scale !== undefined) traces.push(trace(`overview.scaleHistory[${index}]`, `规模历史·${date}`, scale, `raw.scaleHistory.values[${index}]`))
+        if (allocationIndex >= 0) {
+          if (stock !== undefined && stock !== null) traces.push(trace(`overview.assetAllocation.stockPct[${allocationIndex}]`, `股票仓位·${date}`, stock, `raw.assetAllocation.stockPct[${allocationIndex}]`))
+          if (bond !== undefined && bond !== null) traces.push(trace(`overview.assetAllocation.bondPct[${allocationIndex}]`, `债券仓位·${date}`, bond, `raw.assetAllocation.bondPct[${allocationIndex}]`))
+          if (cash !== undefined && cash !== null) traces.push(trace(`overview.assetAllocation.cashPct[${allocationIndex}]`, `现金仓位·${date}`, cash, `raw.assetAllocation.cashPct[${allocationIndex}]`))
+        }
+      }
+      lines.push('', '![规模变化](charts/scale.svg)')
+    }
+    if (raw.assetAllocation.dates.length > 0) lines.push('', '![资产配置](charts/allocation.svg)')
+    lines.push('', '注：规模与资产配置为数据源季度披露口径；图表由封存的 snapshot.json 确定性生成，未做插值或估算。')
+  }
   return { id: 'overview', markdown: lines.join('\n'), traces }
 }
 
@@ -113,6 +146,7 @@ function buildPerformance(snapshot: FundSnapshot): BuiltSection {
     )
   })
   lines.push('', `无风险利率取 ${snapshot.parameters.riskFreeRate}（配置项），波动率年化系数 √${snapshot.parameters.tradingDaysPerYear}。`)
+  lines.push('', '![净值走势](charts/nav.svg)', '', '![回撤走势](charts/drawdown.svg)')
   traces.push(
     trace('performance.riskFreeRate', '无风险利率', snapshot.parameters.riskFreeRate, 'parameters.riskFreeRate'),
     trace('performance.tradingDaysPerYear', '年化交易日系数', snapshot.parameters.tradingDaysPerYear, 'parameters.tradingDaysPerYear'),
@@ -178,6 +212,7 @@ function buildHoldings(snapshot: FundSnapshot): BuiltSection {
   } else {
     lines.push('', '上期持仓：数据源未提供可对比的上期明细，本版缺口。')
   }
+  lines.push('', '![前十大重仓](charts/holdings.svg)')
   return { id: 'holdings', markdown: lines.join('\n'), traces }
 }
 
@@ -271,6 +306,37 @@ function buildManager(snapshot: FundSnapshot): BuiltSection {
       ...(computed.manager.managedFundCount === null ? [] : [trace('manager.managedFundCount', '历任管理基金数', computed.manager.managedFundCount, 'computed.manager.managedFundCount')]),
       ...(computed.manager.beatPeerCount === null ? [] : [trace('manager.beatPeerCount', '跑赢同类平均只数', computed.manager.beatPeerCount, 'computed.manager.beatPeerCount')]),
     )
+  }
+  if (raw.managerHistory !== null) {
+    const tenures = raw.managerHistory.tenures
+    if (tenures.length > 0) {
+      lines.push('', '### 历任经理（数据源发布）', '', '| 起始 | 终止 | 经理 | 任期 | 任期回报 |', '|---|---|---|---|---|')
+      tenures.forEach((tenure, index) => {
+        lines.push(`| ${tenure.start} | ${tenure.end ?? '至今'} | ${tenure.managers.join('、')} | ${tenure.durationText} | ${pct(tenure.returnPct)} |`)
+        traces.push(
+          trace(`manager.tenures[${index}].start`, `历任经理起始·${index + 1}`, tenure.start, `raw.managerHistory.tenures[${index}].start`),
+          ...(tenure.end === null ? [] : [trace(`manager.tenures[${index}].end`, `历任经理终止·${index + 1}`, tenure.end, `raw.managerHistory.tenures[${index}].end`)]),
+          trace(`manager.tenures[${index}].durationText`, `历任经理任期·${index + 1}`, tenure.durationText, `raw.managerHistory.tenures[${index}].durationText`),
+          trace(`manager.tenures[${index}].returnPct`, `历任经理任期回报·${index + 1}`, tenure.returnPct, `raw.managerHistory.tenures[${index}].returnPct`),
+        )
+      })
+    }
+    const managed = raw.managerHistory.managedFunds
+    if (managed.length > 0) {
+      lines.push('', '### 在管基金（数据源发布）', '', '| 代码 | 名称 | 类型 | 起始 | 终止 | 任期 | 任期回报 | 同类平均 | 同类排名 |', '|---|---|---|---|---|---|---|---|---|')
+      managed.forEach((fund, index) => {
+        lines.push(`| ${fund.code} | ${fund.name} | ${fund.fundType} | ${fund.start} | ${fund.end ?? '至今'} | ${fund.durationText} | ${pct(fund.returnPct)} | ${pct(fund.peerAvgPct)} | ${fund.peerRank}/${fund.peerTotal} |`)
+        traces.push(
+          trace(`manager.managedFunds[${index}].start`, `在管基金起始·${index + 1}`, fund.start, `raw.managerHistory.managedFunds[${index}].start`),
+          ...(fund.end === null ? [] : [trace(`manager.managedFunds[${index}].end`, `在管基金终止·${index + 1}`, fund.end, `raw.managerHistory.managedFunds[${index}].end`)]),
+          trace(`manager.managedFunds[${index}].durationText`, `在管基金任期·${index + 1}`, fund.durationText, `raw.managerHistory.managedFunds[${index}].durationText`),
+          trace(`manager.managedFunds[${index}].returnPct`, `在管基金任期回报·${index + 1}`, fund.returnPct, `raw.managerHistory.managedFunds[${index}].returnPct`),
+          trace(`manager.managedFunds[${index}].peerAvgPct`, `在管基金同类平均·${index + 1}`, fund.peerAvgPct, `raw.managerHistory.managedFunds[${index}].peerAvgPct`),
+          trace(`manager.managedFunds[${index}].peerRank`, `在管基金同类排名·${index + 1}`, fund.peerRank, `raw.managerHistory.managedFunds[${index}].peerRank`),
+          trace(`manager.managedFunds[${index}].peerTotal`, `在管基金同类总数·${index + 1}`, fund.peerTotal, `raw.managerHistory.managedFunds[${index}].peerTotal`),
+        )
+      })
+    }
   }
   return { id: 'manager', markdown: lines.join('\n'), traces }
 }
@@ -533,6 +599,11 @@ export async function sealReport(
 
   const reportPathAbs = path.join(versionDir, 'report.md')
   await writeFile(reportPathAbs, markdown, 'utf8')
+  const charts = buildCharts(snapshot)
+  await mkdir(path.join(versionDir, 'charts'), { recursive: true })
+  for (const chart of charts) {
+    await writeFile(path.join(versionDir, chart.file), chart.svg, 'utf8')
+  }
 
   const manifest: ReportManifest = {
     schema: 'dsh-fund-research/manifest@v1',
@@ -544,6 +615,7 @@ export async function sealReport(
     snapshotSha256: options.snapshotSha256,
     parameters: snapshot.parameters,
     reportSha256: sha256Of(markdown),
+    charts: charts.map(chart => ({ file: chart.file, sha256: chart.sha256 })),
     verifyEngine: options.outcome.engine,
     gaps: snapshot.gaps,
     ...(snapshot.asOf === undefined ? {} : { asOf: snapshot.asOf }),

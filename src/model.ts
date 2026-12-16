@@ -440,6 +440,8 @@ export interface ReportManifest {
   parameters: ComputationParameters
   /** SHA-256 of report.md. */
   reportSha256: string
+  /** Deterministic SVG charts sealed beside the report. */
+  charts: Array<{ file: string, sha256: string }>
   /** Verification engine used for the traceability table. */
   verifyEngine: string
   /** Gap labels declared in this report. */

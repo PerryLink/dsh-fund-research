@@ -25,8 +25,15 @@ import { PoliteFetcher } from './sources/eastmoney.ts'
 import { fundResearchDomainSpec } from './store.ts'
 import { buildSnapshotTool } from './tools/snapshot.ts'
 import { buildResearchTool } from './tools/research.ts'
+import { buildSearchTool } from './tools/search.ts'
+import { buildCompareTool } from './tools/compare.ts'
+import { buildPortfolioTool } from './tools/portfolio.ts'
+import { fundResearchProjectionDefinition } from './projection.ts'
+import type {} from '@deepseek-ai/dsh-session-projection'
 import type { ToolDeps } from './tools/shared.ts'
 import { VERSION } from './version.ts'
+import { registerFundResearchCommand } from './commands.ts'
+import { FundResearchService } from './service.ts'
 
 export const name = 'dsh-fund-research'
 
@@ -45,9 +52,11 @@ export { VERSION } from './version.ts'
 export * from './model.ts'
 export { fundResearchDomainSpec, fundSnapshotSchema, snapshotRecordSchema } from './store.ts'
 export type { SnapshotRecord } from './store.ts'
-export { SNAPSHOT_EVENT, REPORT_EVENT } from './events.ts'
-export { PoliteFetcher, SourceFetchError, SourceParseError, extractVar, parsePingzhongdata, parseHoldingsPage, parseManagerPage, parseQuote, sha256Of, secidOf, sourceUrls, quoteUrl, collectFund, COLLECTOR_HEADERS } from './sources/eastmoney.ts'
+export { SNAPSHOT_EVENT, REPORT_EVENT, emitAuditEvent } from './events.ts'
+export type { SnapshotAuditData, ReportAuditData, FundResearchAuditEvent } from './events.ts'
+export { PoliteFetcher, SourceFetchError, SourceParseError, extractVar, parsePingzhongdata, parseHoldingsPage, parseManagerPage, parseQuote, parseSearchPage, searchUrl, sha256Of, secidOf, sourceUrls, quoteUrl, collectFund, COLLECTOR_HEADERS } from './sources/eastmoney.ts'
 export type { FetchPolicy, SourceUrls, CollectedSources } from './sources/eastmoney.ts'
+export type { FundSearchHit } from './sources/eastmoney.ts'
 export { acquireSnapshot, applyAsOfCutoff, computeMetrics, computationParameters, parseAsOfDate, readDiskSnapshot, readDomainSnapshot, storeSnapshot, OfflineGapError } from './sources/snapshot.ts'
 export type { SnapshotStore, AcquireOptions, AcquireResult } from './sources/snapshot.ts'
 export { buildSourcesDiscovery, renderSourcesDiscoverySection, sourceQualityOf, SOURCES_DISCOVERY_SCHEMA } from './discovery.ts'
@@ -73,8 +82,22 @@ export { buildSnapshotTool } from './tools/snapshot.ts'
 export type { SnapshotCardValue } from './tools/snapshot.ts'
 export { buildResearchTool, FUND_REPORT_JOB_KIND } from './tools/research.ts'
 export type { ResearchValue, BackgroundValue, SummaryValue } from './tools/research.ts'
-export { runResearch, runResearchFanOut, runSnapshotCard, renderSnapshotCard, assertFundCode, workspaceOf, reportRootOf } from './tools/shared.ts'
+export { buildSearchTool } from './tools/search.ts'
+export type { FundSearchValue } from './tools/search.ts'
+export { buildCompareTool, FUND_COMPARE_JOB_KIND } from './tools/compare.ts'
+export type { FundCompareValue, FundCompareValueFund } from './tools/compare.ts'
+export { buildPortfolioTool, FUND_PORTFOLIO_JOB_KIND } from './tools/portfolio.ts'
+export type { FundPortfolioValue, FundPortfolioValueFund } from './tools/portfolio.ts'
+export { compareSnapshots, COMPARISON_WINDOWS } from './comparison.ts'
+export type { ComparisonResult, ComparisonFundRow, ComparisonWindow, ComparisonWindowSpec, ComparisonWindowKey, CommonHolding } from './comparison.ts'
+export { analyzePortfolio } from './portfolio.ts'
+export type { PortfolioResult, PortfolioFundInput, PortfolioExposure } from './portfolio.ts'
+export { runResearch, runResearchFanOut, runSnapshotCard, renderSnapshotCard, assertFundCode, workspaceOf, resolveWorkspaceOf, reportRootOf } from './tools/shared.ts'
 export type { ToolDeps, ResearchRun, ResearchOptions, SnapshotCardRun, FundRunSummaryEntry } from './tools/shared.ts'
+export { headlineOf } from './headline.ts'
+export type { FundHeadline, HeadlineWindow, HeadlineHolding, HeadlineDistributionRow, HeadlineBenchmarkRow, HeadlineNavPoint } from './headline.ts'
+export { FundResearchService } from './service.ts'
+export type { FundReportSummary } from './reports.ts'
 
 // Service Definition — the structural contracts of the optional systemPrompt
 // and skills services (local interfaces, never imported).
@@ -108,8 +131,9 @@ function bundledSkillsRoot(): string | undefined {
 
 /**
  * Mount the plugin: resolve config (fail loud), open the snapshot domain,
- * register the two tools, a short prompt section, and the bundled methodology
- * skill. With `enabled: false` nothing registers and the plugin stays inert.
+ * register the five tools, the read-only service, optional commands, a short
+ * prompt section, and the bundled methodology skill. With `enabled: false`
+ * nothing registers and the plugin stays inert.
  * @param ctx - the plugin context (host).
  * @param config - raw plugin config.
  */
@@ -137,50 +161,80 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     generator: `dsh-fund-research@${VERSION}`,
   }
 
-  // Service Provider — registers the fund_snapshot / fund_research tools on
-  // ctx.tools and the bundled methodology skill on ctx.skills below; every
+  // Service Provider — register the five tools on ctx.tools, the read-only
+  // service, optional commands, and the bundled methodology skill below; every
   // registration is an effect on this fiber.
   ctx.effect(() => ctx.tools.register(buildSnapshotTool(deps)), 'dsh-fund-research: fund_snapshot tool')
   ctx.effect(() => ctx.tools.register(buildResearchTool(deps)), 'dsh-fund-research: fund_research tool')
+  ctx.effect(() => ctx.tools.register(buildSearchTool(deps)), 'dsh-fund-research: fund_search tool')
+  ctx.effect(() => ctx.tools.register(buildCompareTool(deps)), 'dsh-fund-research: fund_compare tool')
+  ctx.effect(() => ctx.tools.register(buildPortfolioTool(deps)), 'dsh-fund-research: fund_portfolio tool')
+
+  // Read-only programmatic surface for sibling plugins and future UI.
+  ctx.plugin(FundResearchService, resolved)
+  // Optional human surface: only appears where the command service exists.
+  ctx.inject(['commands'], child => registerFundResearchCommand(child, resolved))
+  // Session-scoped report index, folded from the committed tool-result log.
+  ctx.inject(['sessionProjections'], async (scope) => {
+    try {
+      const handle = await scope.sessionProjections.register(fundResearchProjectionDefinition)
+      if (scope.fiber.uid === null) {
+        await handle.dispose()
+        return
+      }
+      scope.effect(() => () => { void handle.dispose() }, 'dsh-fund-research: session projection')
+    } catch (error) {
+      logger.warn(`session projection unavailable: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  })
+  // The plugin ships its own row-settings page; suppress the generic schema form.
+  ctx.inject(['settings'], (child) => {
+    const settings = child.get('settings') as unknown as {
+      configure(presentation: { auto?: boolean }, owner: unknown): () => void
+    } | undefined
+    if (settings === undefined) return
+    child.effect(() => settings.configure({ auto: false }, ctx.fiber))
+  })
 
   // Short role-statement prompt section: the compliance stance and when to use
   // the tools. The assembled prompt is logged via request/header events.
-  // Consumer — reads the optional systemPrompt (and skills below) through
-  // ctx.get so the plugin still activates when those services are not mounted.
-  if (resolved.promptSection) {
-    const systemPrompt = ctx.get('systemPrompt') as unknown as SystemPromptLike | undefined
-    if (systemPrompt !== undefined && typeof systemPrompt.section === 'function') {
-      const tools = ctx.tools as unknown as ToolsLike
-      ctx.effect(() => systemPrompt.section({
-        name: 'fund-research',
-        order: 1900,
-        text: ({ scope }) => {
-          const snapshot = tools.get('fund_snapshot', scope) !== undefined
-          const research = tools.get('fund_research', scope) !== undefined
-          if (!snapshot && !research) return ''
-          return '处理中国公募基金任务时，使用 fund_snapshot / fund_research 获取数据与版本化报告；指标由插件确定性计算，引用结论时保留数据截止（asOf）与缺口声明；结论仅供研究参考，不构成投资建议。方法论见 fund-research skill。'
-        },
-      }), 'dsh-fund-research: prompt section')
-    } else {
-      logger.info('systemPrompt service not mounted; skipping the prompt section')
-    }
-  }
+  // Optional services are activated with ctx.inject so a late mount or reload
+  // re-registers the contribution instead of being missed at apply time.
+  const tools = ctx.tools as unknown as ToolsLike
+  ctx.inject(['systemPrompt'], (scope) => {
+    const systemPrompt = scope.get('systemPrompt') as unknown as SystemPromptLike | undefined
+    if (systemPrompt === undefined || typeof systemPrompt.section !== 'function') return
+    scope.effect(() => systemPrompt.section({
+      name: 'fund-research',
+      order: 1900,
+      text: ({ scope: viewScope }) => {
+        if (!resolved.promptSection) return ''
+        const snapshot = tools.get('fund_snapshot', viewScope) !== undefined
+        const research = tools.get('fund_research', viewScope) !== undefined
+        if (!snapshot && !research) return ''
+        return '处理中国公募基金任务时，用 fund_search 定位基金代码；用 fund_snapshot / fund_research 获取快照与版本化报告；跨基金比较用 fund_compare（先对齐共同截止日与窗口），按用户权重分析组合用 fund_portfolio。指标由插件确定性计算，引用结论时保留数据截止（asOf）、窗口与缺口声明；结论仅供研究参考，不构成投资建议。方法论见 fund-research skill。'
+      },
+    }), 'dsh-fund-research: prompt section')
+  })
 
   // Bundled methodology skill via the official filesystem provider. Dynamic
   // import keeps the optional peer truly optional: a composition without
   // dsh-skill-filesystem still activates.
-  const skills = ctx.get('skills') as unknown as SkillsLike | undefined
   const skillsRoot = bundledSkillsRoot()
-  if (skills !== undefined && skillsRoot !== undefined) {
+  if (skillsRoot === undefined) {
+    logger.info('bundled methodology skill not present; skipping the skills provider')
+    return
+  }
+  ctx.inject(['skills'], async (scope) => {
+    const skills = scope.get('skills') as unknown as SkillsLike | undefined
+    if (skills === undefined || typeof skills.registerProvider !== 'function') return
     try {
       const filesystem = await import('@deepseek-ai/dsh-skill-filesystem')
-      // A02: the dynamic import opens an await window inside `apply`. If the
-      // fiber was disposed while the module resolved, registering now would
-      // throw INACTIVE_EFFECT and lose the provider silently; skip instead —
-      // the unmounted plugin must not register anything, and a remount runs
-      // this whole path again (G-9 roundtrip keeps exactly one provider).
-      if (ctx.fiber.uid === null) return
-      ctx.effect(() => skills.registerProvider(control => new filesystem.FileSystemSkillProvider(ctx, control as never, {
+      // The dynamic import opens an await window. If the injected fiber was
+      // disposed while the module resolved, registering now would throw
+      // INACTIVE_EFFECT; skip instead. A remount runs this path again.
+      if (scope.fiber.uid === null) return
+      scope.effect(() => skills.registerProvider(control => new filesystem.FileSystemSkillProvider(scope, control as never, {
         providerName: 'dsh-fund-research',
         includeDefaultRoots: false,
         customSkillDirs: [skillsRoot],
@@ -189,7 +243,5 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     } catch (error) {
       logger.warn(`skill provider unavailable: ${error instanceof Error ? error.message : String(error)}`)
     }
-  } else {
-    logger.info('skills service or bundled skill not present; skipping the methodology skill')
-  }
+  })
 }

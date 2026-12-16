@@ -9,8 +9,9 @@
  */
 
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 /** The frozen run-state schema marker. */
 export const RUN_STATE_SCHEMA = 'dsh-fund-research/run-state@v1' as const
@@ -94,6 +95,50 @@ export function runStatePath(reportRootAbs: string): string {
   return path.join(reportRootAbs, '.run-state.json')
 }
 
+/** Retry cadence for the cooperative run-state file lock. */
+const LOCK_RETRY_MS = 25
+/** Maximum wait for the lock before a best-effort write proceeds anyway. */
+const LOCK_TIMEOUT_MS = 5_000
+/** A lock older than this is treated as a crashed writer and reclaimed. */
+const LOCK_STALE_MS = 30_000
+
+/** Acquire the cooperative lock around one read-modify-write of the state map. */
+async function acquireRunStateLock(reportRootAbs: string): Promise<(() => Promise<void>) | undefined> {
+  await mkdir(reportRootAbs, { recursive: true })
+  const lockPath = path.join(reportRootAbs, '.run-state.json.lock')
+  const deadline = Date.now() + LOCK_TIMEOUT_MS
+  for (;;) {
+    try {
+      await writeFile(lockPath, `${process.pid}\n`, { encoding: 'utf8', flag: 'wx' })
+      return async () => { await rm(lockPath, { force: true }).catch(() => undefined) }
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') return undefined
+      try {
+        const info = await stat(lockPath)
+        if (Date.now() - info.mtimeMs > LOCK_STALE_MS) {
+          await rm(lockPath, { force: true }).catch(() => undefined)
+          continue
+        }
+      } catch {
+        // The holder may release between EEXIST and stat; retry immediately.
+        continue
+      }
+      if (Date.now() >= deadline) return undefined
+      await sleep(LOCK_RETRY_MS)
+    }
+  }
+}
+
+/** Run a state-map update under the cooperative lock (best-effort on lock failure). */
+async function withRunStateLock<T>(reportRootAbs: string, task: () => Promise<T>): Promise<T> {
+  const release = await acquireRunStateLock(reportRootAbs)
+  try {
+    return await task()
+  } finally {
+    await release?.()
+  }
+}
+
 /**
  * Read the run-state map. A missing or unreadable file yields an empty map
  * (nothing recorded yet); resume then runs fresh and overwrites the file.
@@ -145,19 +190,27 @@ export async function markStageDone(
   state.stages[stage] = { status: 'done', at: now }
   state.updatedAt = now
   if (report !== undefined) state.report = report
-  const map = await readRunStateMap(reportRootAbs)
-  map[state.code] = state
-  await writeRunStateMap(reportRootAbs, map)
+  await withRunStateLock(reportRootAbs, async () => {
+    const map = await readRunStateMap(reportRootAbs)
+    map[state.code] = state
+    await writeRunStateMap(reportRootAbs, map)
+  })
 }
 
-/** Write the full run-state map (best-effort; never fails the pipeline). */
+/** Write the full run-state map atomically (best-effort; never fails the pipeline). */
 export async function writeRunStateMap(reportRootAbs: string, map: RunStateMap): Promise<void> {
+  let temporary: string | undefined
   try {
     await mkdir(reportRootAbs, { recursive: true })
-    await writeFile(runStatePath(reportRootAbs), JSON.stringify(map, null, 2), 'utf8')
+    const target = runStatePath(reportRootAbs)
+    temporary = `${target}.${process.pid}-${Date.now()}.tmp`
+    await writeFile(temporary, JSON.stringify(map, null, 2), 'utf8')
+    await rename(temporary, target)
+    temporary = undefined
   } catch {
     // A failed state write must not change the pipeline outcome; resume simply
     // has nothing to reuse next time.
+    if (temporary !== undefined) await rm(temporary, { force: true }).catch(() => undefined)
   }
 }
 

@@ -22,6 +22,8 @@
         eastmoneyBaseUrl: 'https://fund.eastmoney.com'
         f10BaseUrl: 'https://fundf10.eastmoney.com'
         quoteBaseUrl: 'https://push2.eastmoney.com'
+        # Fund-search suggestion host (used by the optional fund_search tool).
+        searchBaseUrl: 'https://fundsuggest.eastmoney.com'
         # Fallback quote host tried per stock when the primary fails
         # (Eastmoney's own delayed-quote host). '' disables the fallback.
         quoteFallbackBaseUrl: 'https://push2delay.eastmoney.com'

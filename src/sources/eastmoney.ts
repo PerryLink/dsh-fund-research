@@ -546,6 +546,75 @@ export function quoteUrl(quoteBase: string, secid: string): string {
   return `${quoteBase}/api/qt/stock/get?secid=${secid}&fields=f57,f58,f116,f117,f162,f167`
 }
 
+/** One fund-search suggestion returned by the public Eastmoney search API. */
+export interface FundSearchHit {
+  code: string
+  name: string
+  type: string
+  pinyin: string | null
+  manager: string | null
+  company: string | null
+  latestNav: number | null
+  latestDate: string | null
+}
+
+/** Build the Eastmoney fund-search suggestion URL for one query. */
+export function searchUrl(searchBaseUrl: string, query: string): string {
+  return `${searchBaseUrl}/FundSearch/api/FundSearchAPI.ashx?m=1&key=${encodeURIComponent(query)}`
+}
+
+/**
+ * Parse one fund-search suggestion response. Only six-digit fund records
+ * (`CATEGORYDESC === '基金'`) are admitted; index or stock suggestions the
+ * endpoint interleaves are skipped. Malformed or error payloads fail loud.
+ * @param text - response body.
+ * @returns fund suggestions in source order.
+ */
+export function parseSearchPage(text: string): FundSearchHit[] {
+  const source = 'fundSearch'
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch (error) {
+    throw new SourceParseError(source, 'body', `not valid JSON: ${error instanceof Error ? error.message : String(error)}`)
+  }
+  if (parsed === null || Array.isArray(parsed) || typeof parsed !== 'object') {
+    throw new SourceParseError(source, 'body', 'response is not an object')
+  }
+  const record = parsed as { ErrCode?: unknown, ErrMsg?: unknown, Datas?: unknown }
+  if (record.ErrCode !== undefined && record.ErrCode !== 0) {
+    throw new SourceParseError(source, 'ErrCode', `source returned ${String(record.ErrCode)}${typeof record.ErrMsg === 'string' ? ` (${record.ErrMsg})` : ''}`)
+  }
+  if (!Array.isArray(record.Datas)) {
+    throw new SourceParseError(source, 'Datas', 'suggestion array is missing')
+  }
+  const seen = new Set<string>()
+  const hits: FundSearchHit[] = []
+  for (const item of record.Datas) {
+    if (item === null || typeof item !== 'object') continue
+    const entry = item as { CODE?: unknown, NAME?: unknown, CATEGORYDESC?: unknown, JP?: unknown, FundBaseInfo?: unknown }
+    if (entry.CATEGORYDESC !== '基金') continue
+    if (typeof entry.CODE !== 'string' || !/^\d{6}$/u.test(entry.CODE)) continue
+    if (typeof entry.NAME !== 'string' || entry.NAME.trim() === '') continue
+    if (seen.has(entry.CODE)) continue
+    seen.add(entry.CODE)
+    const info = entry.FundBaseInfo !== null && typeof entry.FundBaseInfo === 'object'
+      ? entry.FundBaseInfo as { FTYPE?: unknown, DWJZ?: unknown, FSRQ?: unknown, JJJL?: unknown, JJGS?: unknown }
+      : null
+    hits.push({
+      code: entry.CODE,
+      name: entry.NAME.trim(),
+      type: typeof info?.FTYPE === 'string' ? info.FTYPE : '',
+      pinyin: typeof entry.JP === 'string' && entry.JP !== '' ? entry.JP : null,
+      manager: typeof info?.JJJL === 'string' && info.JJJL !== '' ? info.JJJL : null,
+      company: typeof info?.JJGS === 'string' && info.JJGS !== '' ? info.JJGS : null,
+      latestNav: typeof info?.DWJZ === 'number' && Number.isFinite(info.DWJZ) ? info.DWJZ : null,
+      latestDate: typeof info?.FSRQ === 'string' && info.FSRQ !== '' ? info.FSRQ : null,
+    })
+  }
+  return hits
+}
+
 /** Collected raw payloads for one acquisition pass. */
 export interface CollectedSources {
   name: string

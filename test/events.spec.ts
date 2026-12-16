@@ -1,19 +1,21 @@
 /**
- * The audit gate: plain append on known-type hosts and a silent skip on every
- * other host. The `ignorable`-envelope probe was removed with the P0 dead-code
- * step: `Session.append`'s third parameter carries a `SurfaceIntent` for
- * surface-eligible event types only, so no host admits an out-of-repo
- * non-surface type with a marker, and an unmarked append would make a 0.1.5+
- * reader refuse the stored log.
+ * Typed Cordis observability events: emitted facts, containment of listener
+ * failures, and the absence of Session-log writes.
  * @module dsh-fund-research/test/events.spec
  */
 
+import type { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it } from 'vitest'
-import { KNOWN_SESSION_EVENT_TYPES, type Session } from '@deepseek-ai/dsh-session'
-import { appendAuditEvent, SNAPSHOT_EVENT, type SnapshotAuditData } from '../src/events.ts'
-import { mountBase } from './harness.ts'
+import {
+  emitAuditEvent,
+  REPORT_EVENT,
+  SNAPSHOT_EVENT,
+  type ReportAuditData,
+  type SnapshotAuditData,
+} from '../src/events.ts'
+import { audit } from '../src/tools/shared.ts'
 
-const payload: SnapshotAuditData = {
+const snapshotPayload: SnapshotAuditData = {
   code: '161725',
   name: 'Test Fund',
   fetchedAt: 1,
@@ -22,52 +24,57 @@ const payload: SnapshotAuditData = {
   gaps: [],
 }
 
-describe('appendAuditEvent', () => {
-  it('appends plainly when the host knows the vocabulary', () => {
-    ;(KNOWN_SESSION_EVENT_TYPES as Set<string>).add(SNAPSHOT_EVENT)
-    try {
-      const calls: unknown[][] = []
-      const append = function (type: string, data: unknown) {
-        calls.push([type, data])
-        return {}
-      }
-      appendAuditEvent({ append } as unknown as Session, SNAPSHOT_EVENT, payload)
-      expect(calls).toEqual([[SNAPSHOT_EVENT, payload]])
-    } finally {
-      ;(KNOWN_SESSION_EVENT_TYPES as Set<string>).delete(SNAPSHOT_EVENT)
-    }
-  })
+const reportPayload: ReportAuditData = {
+  code: '161725',
+  name: 'Test Fund',
+  version: '20261216-000000',
+  reportPath: 'fund-reports/161725/20261216-000000/report.md',
+  manifestSha256: 'm',
+  reportSha256: 'r',
+  verifyEngine: 'builtin-fallback',
+  gaps: [],
+}
 
-  it('never appends when the host does not know the vocabulary, even with an ignorable-shaped body', () => {
-    // A body that would have satisfied the removed source-text probe: the gate
-    // must not resurrect the marked append (the marker cannot be stamped on a
-    // non-surface type, and an unmarked unknown event breaks 0.1.5+ readers).
+describe('emitAuditEvent', () => {
+  it('emits snapshot and report observability events on Cordis', () => {
     const calls: unknown[][] = []
-    const append = function (type: string, data: unknown, options?: unknown) {
-      const ignorable = (options as { ignorable?: boolean } | undefined)?.ignorable
-      void ignorable
-      calls.push(options === undefined ? [type, data] : [type, data, options])
-      return { ignorable: ignorable === true }
-    }
-    appendAuditEvent({ append } as unknown as Session, SNAPSHOT_EVENT, payload)
-    expect(calls).toHaveLength(0)
+    const ctx = {
+      emit: (type: string, data: unknown) => { calls.push([type, data]) },
+      logger: () => ({ warn: () => undefined }),
+    } as unknown as Context
+    emitAuditEvent(ctx, SNAPSHOT_EVENT, snapshotPayload)
+    emitAuditEvent(ctx, REPORT_EVENT, reportPayload)
+    expect(calls).toEqual([
+      [SNAPSHOT_EVENT, snapshotPayload],
+      [REPORT_EVENT, reportPayload],
+    ])
   })
 
-  it('skips the append on envelope-less hosts', () => {
-    const calls: unknown[][] = []
-    const append = function (type: string, data: unknown, surface?: unknown) {
-      calls.push(surface === undefined ? [type, data] : [type, data, surface])
-      return { surface }
-    }
-    appendAuditEvent({ append } as unknown as Session, SNAPSHOT_EVENT, payload)
-    expect(calls).toHaveLength(0)
+  it('contains listener failures and logs them without changing a tool result', () => {
+    const warnings: string[] = []
+    const ctx = {
+      emit: () => { throw new Error('listener failed') },
+      logger: () => ({ warn: (message: string) => warnings.push(message) }),
+    } as unknown as Context
+    expect(() => emitAuditEvent(ctx, SNAPSHOT_EVENT, snapshotPayload)).not.toThrow()
+    expect(warnings[0]).toContain('listener failed')
   })
 
-  it('never calls append on a real session whose type set excludes the vocabulary', async () => {
-    // Real Session from the installed peers: the vocabulary is out-of-repo, so
-    // the known-type membership check fails and nothing is written.
-    const base = await mountBase('fund-events-gate')
-    appendAuditEvent(base.session, SNAPSHOT_EVENT, payload)
-    expect(base.session.snapshotEvents().filter(event => event.type === SNAPSHOT_EVENT)).toHaveLength(0)
+  it('audit is a no-fail wrapper for the same event', () => {
+    const calls: string[] = []
+    const ctx = {
+      emit: (type: string) => { calls.push(type) },
+      logger: () => ({ warn: () => undefined }),
+    } as unknown as Context
+    expect(() => audit(ctx, REPORT_EVENT, reportPayload)).not.toThrow()
+    expect(calls).toEqual([REPORT_EVENT])
+  })
+
+  it('contains non-Error throws and logger failures', () => {
+    const ctx = {
+      emit: () => { throw 'listener string failure' },
+      logger: () => { throw new Error('logger unavailable') },
+    } as unknown as Context
+    expect(() => emitAuditEvent(ctx, REPORT_EVENT, reportPayload)).not.toThrow()
   })
 })

@@ -9,10 +9,13 @@
 
 import path from 'node:path'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { JobHooks, JobOutcome } from '@deepseek-ai/dsh-jobs'
 import { ALL_SECTIONS, type SectionId } from '../report.ts'
 import { sourceQualityOf, type SourceQualityEntry } from '../discovery.ts'
+import { headlineOf, type FundHeadline } from '../headline.ts'
+import { FUND_HEADLINE_SCHEMA, nullableHeadlineSchema } from './headline-schema.ts'
 import { runResearch, runResearchFanOut, type FundRunSummaryEntry, type JobOutputAppendLike, type ResearchRun, type ToolDeps } from './shared.ts'
 
 /** The background-job kind this producer registers (declaration-merged into JobKindMap). */
@@ -39,6 +42,8 @@ export interface ResearchValue {
   verifyEngine: string
   verdicts: { verified: number, mismatch: number, notFound: number, unverifiable: number }
   gaps: string[]
+  /** Bounded structured metrics for programmatic callers and the browser card. */
+  headline: FundHeadline
   sections: string[]
   live: boolean
   offline: boolean
@@ -106,6 +111,7 @@ function renderSummary(value: SummaryValue): string {
     } else {
       const v = fund.verdicts
       lines.push(`- ${fund.code} ${fund.name ?? ''}：版本 ${fund.version ?? ''}，asOf ${fund.asOfDate ?? '—'}，报告 ${fund.reportPath ?? ''}（verified ${v?.verified ?? 0} / mismatch ${v?.mismatch ?? 0} / not-found ${v?.notFound ?? 0}）`)
+      if (fund.gaps.length > 0) lines.push(`  - 数据缺口：${fund.gaps.join('、')}`)
     }
   }
   if (value.gaps.length > 0) lines.push(`失败项（已隔离，不影响其余）：${value.gaps.join('、')}`)
@@ -125,10 +131,34 @@ function renderResearch(value: ResearchToolValue): string {
     `manifest ${value.manifestPath}（报告 sha256 ${value.reportSha256.slice(0, 12)}…）`,
     `数字回溯表核查（${value.verifyEngine}）：verified ${v.verified} / mismatch ${v.mismatch} / not-found ${v.notFound} / unverifiable ${v.unverifiable}`,
   ]
+  const headlineWindow = value.headline.windows.find(window => window.label === '近1年') ?? value.headline.windows[0]
+  if (headlineWindow !== undefined) {
+    lines.push(`最新净值 ${value.headline.latestNav}（${value.headline.latestDate}）；${headlineWindow.label} ${headlineWindow.periodReturnPct}% / 最大回撤 ${headlineWindow.maxDrawdownPct}% / Sharpe ${headlineWindow.sharpe}`)
+  }
   if (value.gaps.length > 0) lines.push(`数据缺口（报告对应章节已声明）：${value.gaps.join('、')}`)
   if (value.asOfDate !== null) lines.push(`asOf 截点：${value.asOfDate}（仅净值序列按该日期截断；持仓、规模、收益与经理等其余数据为采集日快照）`)
   lines.push(`采集方式：${value.live ? '实时采集' : '快照复用'}${value.offline ? '（offline）' : ''}；章节：${value.sections.join('、')}`)
   return lines.join('\n')
+}
+
+/** Compact per-fund metrics carried by the summary card (UI-only). */
+function headlineCardMetricsOf(headline: FundHeadline) {
+  const window = headline.windows.find(entry => entry.label === '近1年') ?? headline.windows[0]
+  return {
+    latestNav: headline.latestNav,
+    latestDate: headline.latestDate,
+    window: window === undefined
+      ? null
+      : {
+          label: window.label,
+          periodReturnPct: window.periodReturnPct,
+          maxDrawdownPct: window.maxDrawdownPct,
+          sharpe: window.sharpe,
+        },
+    latestScaleYi: headline.latestScaleYi,
+    top3Pct: headline.holdings?.top3Pct ?? null,
+    manager: headline.manager.name,
+  }
 }
 
 /** Project one run into the canonical value. */
@@ -147,6 +177,7 @@ function researchValueOf(run: ResearchRun, offline: boolean): ResearchValue {
     verifyEngine: run.outcome.engine,
     verdicts: run.verdicts,
     gaps: run.snapshot.gaps,
+    headline: headlineOf(run.snapshot),
     sections: run.sections,
     live: run.live,
     offline,
@@ -190,7 +221,7 @@ export function buildResearchTool(deps: ToolDeps) {
     parameters: {
       code: { type: 'string', description: 'Six-digit fund code, e.g. "161725" (single fund). Mutually exclusive with `codes`.' },
       codes: { type: 'array', items: { type: 'string' }, description: 'Multiple six-digit fund codes (fan-out with per-fund failure isolation; returns a summary). Mutually exclusive with `code`.' },
-      sections: { type: 'array', items: { type: 'string' }, description: 'Section ids to render (overview/performance/holdings/style/manager/risk/disclaimer). Defaults to all.' },
+      sections: { type: 'array', items: { type: 'string' }, description: 'Section ids to render (overview/performance/holdings/style/manager/benchmark/risk/disclaimer). Defaults to all.' },
       offline: { type: 'boolean', description: 'Read the stored snapshot layer only (no network). Defaults to the plugin config.' },
       asOfDate: { type: 'string', description: 'ISO 8601 date (YYYY-MM-DD) cutoff: only the NAV series is truncated to on-or-before this date; holdings/scale/returns/manager remain collection-day snapshots and may be later. Empty = no cutoff. Future dates fail loudly.' },
       resume: { type: 'boolean', description: 'Resume the recorded run-state (reuses the sealed artifacts of completed stages). Rejects a fingerprint mismatch. Default false.' },
@@ -227,6 +258,7 @@ export function buildResearchTool(deps: ToolDeps) {
                 required: true,
               },
               gaps: { type: 'array', items: { type: 'string' }, required: true },
+              headline: { ...FUND_HEADLINE_SCHEMA, required: true },
               sections: { type: 'array', items: { type: 'string' }, required: true },
               live: { type: 'boolean', required: true },
               offline: { type: 'boolean', required: true },
@@ -290,6 +322,8 @@ export function buildResearchTool(deps: ToolDeps) {
                       required: true,
                     },
                     reportPath: { oneOf: [{ type: 'string' }, { type: 'null' }], required: true },
+                    gaps: { type: 'array', items: { type: 'string' }, required: true },
+                    headline: nullableHeadlineSchema,
                     error: { oneOf: [{ type: 'string' }, { type: 'null' }], required: true },
                   },
                   additionalProperties: false,
@@ -306,14 +340,43 @@ export function buildResearchTool(deps: ToolDeps) {
       presentationMeta: (_args, value) => {
         const current = value as ResearchToolValue
         if (current.kind === 'background') return { kind: 'background', jobId: current.jobId }
-        if (current.kind === 'summary') return { kind: 'summary', count: current.funds.length }
+        if (current.kind === 'summary') {
+          return {
+            kind: 'summary',
+            count: current.funds.length,
+            failed: current.gaps.length,
+            funds: current.funds.map(fund => ({
+              code: fund.code,
+              name: fund.name,
+              reportPath: fund.reportPath,
+              verdicts: fund.verdicts,
+              gaps: fund.gaps,
+              error: fund.error,
+              metrics: fund.headline === null ? null : headlineCardMetricsOf(fund.headline),
+            })),
+          } as unknown as JsonValue
+        }
         return {
           kind: 'sealed',
+          code: current.code,
+          name: current.name,
+          version: current.version,
           reportPath: current.reportPath,
           manifestPath: current.manifestPath,
           snapshotPath: current.snapshotPath,
           reportSha256: current.reportSha256,
-        }
+          manifestSha256: current.manifestSha256,
+          snapshotSha256: current.snapshotSha256,
+          verifyEngine: current.verifyEngine,
+          verdicts: current.verdicts,
+          gaps: current.gaps,
+          sections: current.sections,
+          live: current.live,
+          offline: current.offline,
+          asOfDate: current.asOfDate,
+          sourceQuality: current.sourceQuality,
+          headline: current.headline,
+        } as unknown as JsonValue
       },
     },
     presentCall: (args) => {
@@ -352,12 +415,21 @@ export function buildResearchTool(deps: ToolDeps) {
       }
 
       /** One pipeline execution: a single sealed report, or a fan-out summary. */
-      const pipeline = async (agent: Agent | undefined, signal: AbortSignal): Promise<ResearchToolValue> => {
+      const pipeline = async (
+        agent: Agent | undefined,
+        signal: AbortSignal,
+        onProgress?: (line: string) => void,
+      ): Promise<ResearchToolValue> => {
+        const options = {
+          ...runOptions,
+          signal,
+          ...(onProgress === undefined ? {} : { onProgress }),
+        }
         if (multi || codes.length > 1) {
-          const entries = await runResearchFanOut(deps, codes, agent, { ...runOptions, signal })
+          const entries = await runResearchFanOut(deps, codes, agent, options)
           return summaryValueOf(entries)
         }
-        const run = await runResearch(deps, codes[0]!, agent, { ...runOptions, signal })
+        const run = await runResearch(deps, codes[0]!, agent, options)
         return researchValueOf(run, offline)
       }
 
@@ -386,9 +458,10 @@ export function buildResearchTool(deps: ToolDeps) {
               handle?.append(line)
             }
             emit(`fund_research ${codes.join(',')}: started`)
+            handle?.updateProgress?.('starting')
             const done = (async (): Promise<JobOutcome> => {
               try {
-                const value = await pipeline(owner, abort.signal)
+                const value = await pipeline(owner, abort.signal, line => handle?.updateProgress?.(line))
                 emit(renderResearch(value))
                 const detail = value.kind === 'sealed' ? `sealed ${value.version}` : value.kind === 'summary' ? `summary ${value.funds.length} funds` : 'background'
                 return { status: 'completed', detail, result: renderResearch(value), output: renderResearch(value) } as JobOutcome

@@ -2,6 +2,37 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-16
+
+### Added
+
+- **`fund_search`**: resolve a fund name, partial name, pinyin, or code through the public Eastmoney suggestion API, with non-fund suggestions filtered out and source SHA-256 recorded.
+- **`fund_compare`**: compare 2–8 funds over one common aligned window (`1y` / `3y` / `all`), with aligned returns/volatility/max drawdown/Sharpe, top-10 common-holding overlap, per-fund failure isolation, and a sealed `compare/<version>/` directory containing full snapshot copies, `comparison.json`, `report.md`, and `manifest.json`.
+- **`fund_portfolio`**: analyze a user-weighted 1–8 fund portfolio: aligned per-fund metrics, a constant-weight portfolio NAV series, weighted top-10 holding exposure, all-or-nothing input resolution, and a sealed `portfolio/<version>/` directory.
+- **Structured headline + custom Web cards**: `FundHeadline` in canonical values and `presentationMeta` for all five tools; `client.js` registers a `tool.call.toolview` card for `fund_research`, `fund_snapshot`, `fund_search`, `fund_compare`, and `fund_portfolio`, with locale-aware labels and `dsh.client` manifest metadata.
+- **Read-only service and command**: `ctx.fundResearch` (`listReports`, `latestSnapshot`, `latestHeadline`) and `/fund-research list|latest|headline`.
+- **Typed Cordis events**: `fund-research/snapshot` and `fund-research/report` replace the old session-event audit attempts.
+- **Report charts and previously unused data**: deterministic SVG charts for NAV, drawdown, scale, asset allocation, and top holdings under `charts/`; the report now surfaces source-published performance evaluation, scale/allocation history, manager tenures, and managed funds, all in the traceability appendix.
+- **Background progress**: `fund_research` job progress lines are forwarded to the host job handle.
+- **Background compare/portfolio**: `fund_compare` and `fund_portfolio` accept `background: true`, produce `fund-compare` / `fund-portfolio` jobs, fold their own pipeline progress into the host job handle, and declare job failures in the output.
+- **Live settings**: `promptSection`, `offline`, and `styleQuotes` are volatile Config fields; the Web client adds a `plugins.row.config` page (`dsh-fund-research#dsh-fund-research`) with live switches, Save/Discard, and no-op behavior when the host has no settings/plugin-manager surface. The plugin suppresses the generic settings form via `settings.configure({ auto: false })`.
+- **Session report index**: the host registers a bounded `fundResearch` session projection folded from this plugin's own tool/call/tool/result pairs; the Web client adds a right-sidebar `Fund reports` tab (`sidebar.right.pane.tab`) that lists session reports/comparisons/portfolios/snapshots and opens report/manifest files through the host file-resource address.
+- **Working-directory resolution**: tools prefer the optional `ctx.workingDirectory` service (including late provisioning) before falling back to the session header or `process.cwd()`.
+
+### Changed
+
+- Upgraded the development/test baseline to DeepSeek Harness `0.3.0-rc.3` (Cordis `4.2.1`, Cordis loader/include `1.2.1`, Schemastery `3.20.1`), extended the compatibility matrix, and declared `dsh.client` in the package manifest.
+- Optional `systemPrompt` and `skills` registrations now use `ctx.inject` and scoped effects instead of unstructured `ctx.get`/`ctx.effect` registration.
+- `engines.dsh` and peer ranges remain the 0.2.2–0.3.x compatibility line; `dshWorkshop.compatibility.dshVersions` explicitly lists `0.3.0-rc.3`.
+- `dsh.client.inject` now orders `@deepseek-ai/dsh-client-ui-plugin-manager` and `@deepseek-ai/dsh-client-ui-sidebar-right` for the optional settings page and report index.
+- The opt-in prompt section is registered dormant when `promptSection` is false and its text follows the live volatile value, so the settings toggle applies without a profile reload.
+- Fresh runs claim their version directory with an atomic `mkdir`; concurrent `.run-state.json` updates use a cooperative lock plus atomic rename instead of a bare read-modify-write.
+
+### Fixed
+
+- **Version source mismatch**: `src/version.ts` had remained at `0.4.24` while `package.json` was `0.5.13`; both are now `0.6.0`, and `scripts/check-version-sync.mjs` now checks `src/version.ts` (and requires the rc.3 compatibility entry).
+- Folder resolution for tools now respects a late-provisioned session working directory instead of always using `process.cwd()`.
+
 ## [0.5.13] - 2026-12-15
 
 ### Fixed
