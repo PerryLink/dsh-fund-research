@@ -6,13 +6,13 @@
 
 # dsh-fund-research
 
-वर्तमान संस्करण `0.6.0`।
+वर्तमान संस्करण `0.6.1`।
 
 **छह अंकों का फंड कोड दें और ऐसी सील्ड रिसर्च रिपोर्ट पाएँ जिसका हर आँकड़ा ट्रेस करने योग्य हो और हर गैप स्पष्ट रूप से घोषित हो।**
 
 DeepSeek Harness के लिए चीनी सार्वजनिक म्यूचुअल फंड रिसर्च प्लगइन: यह Tiantian Fund / Eastmoney के सार्वजनिक एंडपॉइंट से विनम्र गति से डेटा इकट्ठा करता है, हर मीट्रिक की गणना कोड में निश्चित रूप से करता है, और रिपोर्ट को उसके स्रोत स्नैपशॉट के साथ आपके वर्कस्पेस में सील कर देता है — केवल रिसर्च के लिए, निवेश सलाह नहीं।
 
-अंतिम सत्यापन: DeepSeek Harness `dsh-v0.3.0-rc.3` (2026-12-16).
+अंतिम सत्यापन: DeepSeek Harness `dsh-v0.3.0-rc.4` (2026-12-18).
 
 [इंस्टॉल](#तीन-चरणों-में-शुरुआत) · [कॉन्फ़िगरेशन](#कॉन्फ़िगरेशन) · [FAQ](#faq) · [简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)
 
@@ -46,7 +46,7 @@ dsh plugin --profile <name> add dsh-fund-research
   <img src="https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-flow-v5-light.svg" width="100%" alt="dsh-fund-research संरचना: चार चरणों की सीढ़ी — 1 COLLECT (fund_research, pingzhongdata / F10 jjcc / F10 jjjl / push2 को 1000ms अंतराल, 2 पुनःप्रयास और 12h TTL के साथ कॉल करता है) → 2 SNAPSHOT (snapshot.json: raw.* 10 ब्लॉक, computed.* 5 मीट्रिक, प्रति-स्रोत sha256, asOf और gaps[], सत्यापन से पहले सीलबंद) → 3 COMPUTE (performance / holdings / style / manager शुद्ध फ़ंक्शन के रूप में, riskFreeRate 0.02, वार्षिकीकरण √250) → 4 VERIFY AND SEAL (snapshot.json, sources-discovery.json, report.md, manifest.json; verified 5 / mismatch 0); नीचे एक बिंदुदार वापसी लूप सीलबंद रिपोर्ट के हर आँकड़े को उसके snapshot.json पथ और निर्णय तक लौटाता है; पाद में सीलबंद फ़ाइलें, सत्यापन इंजन और «अंतराल घोषित, कभी नहीं भरे गए» लिखा है">
 </picture>
 
-README का hero **वास्तविक टूल-परिणाम स्क्रीनशॉट** है, `docs/assets/dsh-fund-research-tool-card-2026-12-13.png`: टूल का वास्तविक आउटपुट `make-session.mjs` से होस्ट द्वारा सत्यापित v4 सत्र fixture बनाया गया, अलग `DSH_HOME` में DSH v0.3.0-rc.1 Web UI ने उसे रेंडर किया और Playwright से स्क्रीनशॉट लिया गया (2026-12-13; इस रिपॉज़िटरी में `samples/quickstart` नहीं है, इसलिए इनपुट टूल स्कीमा और README से बनाया गया न्यूनतम वैध इनपुट है और spec में `input_constructed: true` के रूप में चिह्नित है; कैप्चर पाइपलाइन: [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md))। 0.6.0 के Web कार्ड `client.js` पंजीकृत करता है; यह ऐतिहासिक स्क्रीनशॉट उनसे पहले का है और rc.1 की वास्तविक कैप्चर के रूप में रखा गया है। पुराने प्रोग्रामेटिक hero, फ़्लो डायग्राम और डेमो चित्र बाहरी लिंक के लिए `docs/assets/` में बने रहते हैं।
+README का hero **वास्तविक टूल-परिणाम स्क्रीनशॉट** है, `docs/assets/dsh-fund-research-tool-card-2026-12-13.png`: टूल का वास्तविक आउटपुट `make-session.mjs` से होस्ट द्वारा सत्यापित v4 सत्र fixture बनाया गया, अलग `DSH_HOME` में DSH v0.3.0-rc.1 Web UI ने उसे रेंडर किया और Playwright से स्क्रीनशॉट लिया गया (2026-12-13; इस रिपॉज़िटरी में `samples/quickstart` नहीं है, इसलिए इनपुट टूल स्कीमा और README से बनाया गया न्यूनतम वैध इनपुट है और spec में `input_constructed: true` के रूप में चिह्नित है; कैप्चर पाइपलाइन: [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md))। 0.6.1 के Web कार्ड `client.js` पंजीकृत करता है; यह ऐतिहासिक स्क्रीनशॉट उनसे पहले का है और rc.1 की वास्तविक कैप्चर के रूप में रखा गया है। पुराने प्रोग्रामेटिक hero, फ़्लो डायग्राम और डेमो चित्र बाहरी लिंक के लिए `docs/assets/` में बने रहते हैं।
 
 ![dsh-fund-research का इलस्ट्रेटिव टर्मिनल-आउटपुट रेंडर](https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-demo.gif)
 
@@ -317,7 +317,7 @@ isError=true; error.message=asOfDate must be a real calendar date, got "2024-02-
 
 | सतह | स्थिति |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.3.0-rc.3` (2026-12-16 को सत्यापित); `engines.dsh`: `>=0.2.2-0 <0.4.0-0`; DSH peer श्रेणियाँ `package.json` में हैं। |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4` (2026-12-18 को सत्यापित); `engines.dsh`: `>=0.2.2-0 <0.4.0-0`; DSH peer श्रेणियाँ `package.json` में हैं। |
 | Node | `^24.22.3 \|\| >=26.13.1` |
 | पैकेज मैनेजर | `pnpm@11.7.0` |
 | प्लेटफ़ॉर्म | Windows / macOS / Linux (होस्ट प्लगइन + वैकल्पिक Web कार्ड) |

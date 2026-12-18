@@ -6,13 +6,13 @@
 
 # dsh-fund-research
 
-当前版本 `0.6.0`。
+当前版本 `0.6.1`。
 
 **输入六位基金代码，拿到一份每个数字都可回溯、缺口显式声明的封存研究报告。**
 
 面向 DeepSeek Harness 的中国公募基金研究插件：从天天基金 / 东方财富公开端点礼貌采集，指标全部由代码确定性计算，报告与源快照一起封存进工作区——仅供研究，不构成投资建议。
 
-最近一次核验：DeepSeek Harness `dsh-v0.3.0-rc.3`（2026-12-16）。
+最近一次核验：DeepSeek Harness `dsh-v0.3.0-rc.4`（2026-12-18）。
 
 [安装](#三步上手) · [配置](#配置) · [FAQ](#faq) · [简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)
 
@@ -39,7 +39,7 @@ dsh plugin --profile <name> add dsh-fund-research
 
 ## 它是什么
 
-README 的 hero 是**真实工具结果截图** `docs/assets/dsh-fund-research-tool-card-2026-12-13.png`：工具的真实输出经 `make-session.mjs` 构造成宿主编校验通过的 v4 会话 fixture，再由隔离 `DSH_HOME` 中的 DSH v0.3.0-rc.1 Web UI 渲染并用 Playwright 截图（2026-12-13；本仓无 `samples/quickstart`，输入是按工具 schema/README 构造的最小合法输入，spec 中标注 `input_constructed: true`；采集管线见 [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md)）。0.6.0 的 Web 卡片由 `client.js` 注册；上图早于这些卡片，作为 rc.1 的真实采集记录保留。程序生成的旧 hero、流程图与演示图保留在 `docs/assets/` 供外链使用。
+README 的 hero 是**真实工具结果截图** `docs/assets/dsh-fund-research-tool-card-2026-12-13.png`：工具的真实输出经 `make-session.mjs` 构造成宿主编校验通过的 v4 会话 fixture，再由隔离 `DSH_HOME` 中的 DSH v0.3.0-rc.1 Web UI 渲染并用 Playwright 截图（2026-12-13；本仓无 `samples/quickstart`，输入是按工具 schema/README 构造的最小合法输入，spec 中标注 `input_constructed: true`；采集管线见 [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md)）。0.6.1 的 Web 卡片由 `client.js` 注册；上图早于这些卡片，作为 rc.1 的真实采集记录保留。程序生成的旧 hero、流程图与演示图保留在 `docs/assets/` 供外链使用。
 
 ![dsh-fund-research 终端输出示意渲染](https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-demo.gif)
 
@@ -317,7 +317,7 @@ profile patch 覆盖示例：
 
 | 组件 | 版本 |
 |---|---|
-| DeepSeek Harness | `dsh-v0.3.0-rc.3`（最近核验 2026-12-16）；`engines.dsh`：`>=0.2.2-0 <0.4.0-0`；DSH peer 包范围见 `package.json`。 |
+| DeepSeek Harness | `dsh-v0.3.0-rc.4`（最近核验 2026-12-18）；`engines.dsh`：`>=0.2.2-0 <0.4.0-0`；DSH peer 包范围见 `package.json`。 |
 | Node.js | `^24.22.3 \|\| >=26.13.1` |
 | 包管理器 | `pnpm@11.7.0` |
 | 平台 | Windows / macOS / Linux（宿主插件 + 可选 Web 客户端卡片） |

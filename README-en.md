@@ -6,13 +6,13 @@
 
 # dsh-fund-research
 
-Current version `0.6.0`.
+Current version `0.6.1`.
 
 **Enter a six-digit fund code, get a sealed research report whose every number is traceable and whose gaps are declared.**
 
 A research plugin for Chinese public mutual funds on DeepSeek Harness: it collects public data from Tiantian Fund / Eastmoney endpoints politely, computes every metric deterministically in code, and seals the report together with its source snapshot into your workspace — research only, not investment advice.
 
-Last verified on DeepSeek Harness `dsh-v0.3.0-rc.3` (2026-12-16).
+Last verified on DeepSeek Harness `dsh-v0.3.0-rc.4` (2026-12-18).
 
 [Install](#three-step-setup) · [Configuration](#configuration) · [FAQ](#faq) · [简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)
 
@@ -93,7 +93,7 @@ Give the model a six-digit fund code and `dsh-fund-research` collects that fund'
 
 ### Examples
 
-The README hero is a **real tool-result-card screenshot**, `docs/assets/dsh-fund-research-tool-card-2026-12-13.png`: the tool's genuine output was turned by `make-session.mjs` into a host-validated v4 session fixture, rendered by the DSH v0.3.0-rc.1 Web UI in an isolated `DSH_HOME`, and captured with Playwright (2026-12-13; this repository ships no `samples/quickstart`, so the input is the smallest legal input constructed from the tool schema and README and the spec flags it `input_constructed: true`; capture pipeline: [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md)). The 0.6.0 Web cards are registered by `client.js`; this historical screenshot predates them and is kept as a real rc.1 capture. The generated older hero, flow and demo images stay in `docs/assets/` for external links.
+The README hero is a **real tool-result-card screenshot**, `docs/assets/dsh-fund-research-tool-card-2026-12-13.png`: the tool's genuine output was turned by `make-session.mjs` into a host-validated v4 session fixture, rendered by the DSH v0.3.0-rc.1 Web UI in an isolated `DSH_HOME`, and captured with Playwright (2026-12-13; this repository ships no `samples/quickstart`, so the input is the smallest legal input constructed from the tool schema and README and the spec flags it `input_constructed: true`; capture pipeline: [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md)). The 0.6.1 Web cards are registered by `client.js`; this historical screenshot predates them and is kept as a real rc.1 capture. The generated older hero, flow and demo images stay in `docs/assets/` for external links.
 
 ![dsh-fund-research: illustrative terminal-output render](https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-demo.gif)
 
@@ -317,7 +317,7 @@ The plugin registers no waterfall listener and takes over no one else's event ch
 
 | Surface | Status |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.3.0-rc.3` (verified 2026-12-16); `engines.dsh`: `>=0.2.2-0 <0.4.0-0`; DSH peer package ranges are in `package.json`. |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4` (verified 2026-12-18); `engines.dsh`: `>=0.2.2-0 <0.4.0-0`; DSH peer package ranges are in `package.json`. |
 | Node | `^24.22.3 \|\| >=26.13.1` |
 | Package manager | `pnpm@11.7.0` |
 | Platforms | Windows / macOS / Linux (host plugin + optional Web client cards) |
