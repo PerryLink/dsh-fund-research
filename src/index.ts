@@ -98,6 +98,8 @@ export { headlineOf } from './headline.ts'
 export type { FundHeadline, HeadlineWindow, HeadlineHolding, HeadlineDistributionRow, HeadlineBenchmarkRow, HeadlineNavPoint } from './headline.ts'
 export { FundResearchService } from './service.ts'
 export type { FundReportSummary } from './reports.ts'
+export { NAV_BASIS_ADJUSTED, evaluateNavIntegrity, mapWithConcurrencyLimit } from './nav-integrity.ts'
+export type { NavBasis, NavIntegrityMeta, ConcurrencyOptions } from './nav-integrity.ts'
 
 // Service Definition — the structural contracts of the optional systemPrompt
 // and skills services (local interfaces, never imported).

@@ -53,6 +53,8 @@ export interface NavPoint {
   t: number
   /** Unit net asset value. */
   nav: number
+  /** Dividend/split-adjusted unit NAV (`复权单位净值`) when available. */
+  adjustedNav?: number
   /** Published daily return (%); may be 0 on the first point. */
   dailyReturn: number
 }
