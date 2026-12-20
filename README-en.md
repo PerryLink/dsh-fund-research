@@ -6,7 +6,7 @@
 
 # dsh-fund-research
 
-Current version `0.6.1`.
+Current version `0.6.2`.
 
 **Enter a six-digit fund code, get a sealed research report whose every number is traceable and whose gaps are declared.**
 
@@ -93,7 +93,7 @@ Give the model a six-digit fund code and `dsh-fund-research` collects that fund'
 
 ### Examples
 
-The README hero is a **real tool-result-card screenshot**, `docs/assets/dsh-fund-research-tool-card-2026-12-13.png`: the tool's genuine output was turned by `make-session.mjs` into a host-validated v4 session fixture, rendered by the DSH v0.3.0-rc.1 Web UI in an isolated `DSH_HOME`, and captured with Playwright (2026-12-13; this repository ships no `samples/quickstart`, so the input is the smallest legal input constructed from the tool schema and README and the spec flags it `input_constructed: true`; capture pipeline: [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md)). The 0.6.1 Web cards are registered by `client.js`; this historical screenshot predates them and is kept as a real rc.1 capture. The generated older hero, flow and demo images stay in `docs/assets/` for external links.
+The README hero is a **real tool-result-card screenshot**, `docs/assets/dsh-fund-research-tool-card-2026-12-13.png`: the tool's genuine output was turned by `make-session.mjs` into a host-validated v4 session fixture, rendered by the DSH v0.3.0-rc.1 Web UI in an isolated `DSH_HOME`, and captured with Playwright (2026-12-13; this repository ships no `samples/quickstart`, so the input is the smallest legal input constructed from the tool schema and README and the spec flags it `input_constructed: true`; capture pipeline: [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md)). The 0.6.2 Web cards are registered by `client.js`; this historical screenshot predates them and is kept as a real rc.1 capture. The generated older hero, flow and demo images stay in `docs/assets/` for external links.
 
 ![dsh-fund-research: illustrative terminal-output render](https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-demo.gif)
 
