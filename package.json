@@ -1,6 +1,6 @@
 {
   "name": "dsh-fund-research",
-  "description": "Chinese public mutual fund research plugin for DeepSeek Harness: fund search, deterministic metrics, sealed Markdown reports with traceable numbers, aligned comparison, portfolio analysis, and Web cards. Research only — no trading, no investment advice.",
+  "description": "Chinese public mutual fund research plugin for DeepSeek Harness: fund search, deterministic metrics, sealed Markdown reports with traceable numbers, aligned comparison, weighted portfolio analysis, and Web cards.",
   "author": "dsh-fund-research contributors",
   "repository": {
     "type": "git",
@@ -14,6 +14,7 @@
   "type": "module",
   "main": "./lib/index.js",
   "types": "./lib/types/index.d.ts",
+  "icon": "./icon.svg",
   "exports": {
     ".": {
       "types": "./lib/types/index.d.ts",
@@ -30,12 +31,15 @@
     "skills",
     "cordis.patch.yml",
     "CHANGELOG.md",
+    "PRIVACY.md",
+    "SECURITY.md",
     "THIRD_PARTY_NOTICES.md",
     "README.md",
     "README-en.md",
     "README-es.md",
     "README-pt.md",
     "README-hi.md",
+    "docs/*.md",
     "docs/assets/*",
     "LICENSE",
     "locale/*.json",
@@ -115,15 +119,14 @@
     }
   },
   "keywords": [
-    "dsh",
     "dsh-plugin",
     "deepseek-harness",
     "cordis",
-    "fund-research",
     "mutual-fund",
     "investment-research",
     "finance",
-    "research-report"
+    "research-report",
+    "公募基金"
   ],
   "engines": {
     "node": ">=24.9.0 <25",
@@ -213,6 +216,5 @@
     "type": "individual",
     "url": "https://github.com/sponsors/PerryLink"
   },
-  "version": "0.6.2",
-  "icon": "icon.svg"
+  "version": "0.6.2"
 }

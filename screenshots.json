@@ -1,19 +1,5 @@
 [
   {
-    "path": "docs/assets/dsh-fund-research-hero.png",
-    "kind": "hero",
-    "alt": "dsh-fund-research terminal output",
-    "caption": "Illustrative mockup: rendered from dsh-fund-research test run; 177 tests passed.",
-    "illustrative": true
-  },
-  {
-    "path": "docs/assets/dsh-fund-research-demo.gif",
-    "kind": "demo",
-    "alt": "Animated dsh-fund-research terminal session",
-    "caption": "Illustrative mockup: The same run, assembled line by line.",
-    "illustrative": true
-  },
-  {
     "path": "docs/assets/dsh-fund-research-tool-card-2026-12-13.png",
     "kind": "tool-result-card",
     "alt": "dsh-fund-research real tool-result card: the fund_research call expanded in the DeepSeek Harness Web UI, showing its input arguments and the tool's real output",
@@ -34,12 +20,12 @@
       "expand_card": "[data-tool=\"fund_research\"] [data-disclosure-row]"
     },
     "assertions": [
-      "the fixture session declares 2 real tool calls (fund_snapshot on 161725 → fund_research on 161725, both offline); the capture expands the [data-tool=\"fund_research\"] card",
+      "the fixture session declares 2 real tool calls (fund_snapshot on 161725 -> fund_research on 161725, both offline); the capture expands the [data-tool=\"fund_research\"] card",
       "card data-state == \"ok\"; the turn activity group \"tools\" (\"已调用工具\") is expanded",
       "card innerText contains \"fund_research\", the input args {\"code\":\"161725\",\"offline\":true}",
       "output is the tool's real render() text: \"招商中证白酒指数(LOF)A（161725）研究报告已封存 — 仅供研究参考，不构成投资建议\" + \"数字回溯表核查（builtin-fallback）：verified 43 / mismatch 0 / not-found 0 / unverifiable 0\" + \"采集方式：快照复用（offline）；章节：overview、performance、holdings、style、manager、benchmark、risk、disclaimer\"",
       "the same fixture session contains the real fund_snapshot output (\"最新单位净值 0.5617\", \"最新规模 197.4 亿元\", \"前三大重仓\")",
-      "zero page errors; viewport 1440x900; PNG ≤ 400 KB"
+      "zero page errors; viewport 1440x900; PNG <= 400 KB"
     ],
     "image_sha256": "aff4717cdbc734c60808e517fa479e5fec8301a282d9dd9b32a5996d59cbabf1",
     "image_bytes": 129966

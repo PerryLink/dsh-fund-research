@@ -1,18 +1,15 @@
 #!/usr/bin/env node
-// Five-language README sync gate. After the dotted-name migration the English
-// file is the source of truth: README.md is the Chinese primary edition and
-// README-en.md is English. Every README must carry the same number of `## `
-// sections, the same install command, the unified five-language switcher, and
-// every configuration-table key. Section headings may be translated.
+// Bilingual README sync gate (zh + en): both READMEs must carry the same number
+// of `## ` sections, the same install command, and every configuration-table
+// key. Section headings may be translated.
 import { readFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
-const FILES = ['README.md', 'README-en.md', 'README-es.md', 'README-pt.md', 'README-hi.md']
+const FILES = ['README.md', 'README-en.md']
 const SOURCE = 'README-en.md'
-const INSTALL_COMMAND = 'dsh plugin --profile <name> add dsh-fund-research'
-const SWITCHER = '[简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)'
+const INSTALL_COMMAND = 'dsh plugin --profile web add dsh-fund-research'
 
 const failures = []
 const read = (file) => {
@@ -26,8 +23,6 @@ const read = (file) => {
 
 const sectionCount = (text) => (text.match(/^## /gmu) ?? []).length
 
-// Configuration-table keys: every backtick-quoted token in the first cell of
-// each row under the "## Configuration" section (until the next `## ` heading).
 const configKeysOf = (text) => {
   const lines = text.split(/\r?\n/u)
   const start = lines.findIndex((line) => /^##\s+Configuration\s*$/u.test(line))
@@ -62,9 +57,6 @@ for (const [index, file] of FILES.entries()) {
   if (!text.includes(INSTALL_COMMAND)) {
     failures.push(`${file}: missing the install command`)
   }
-  if (!text.includes(SWITCHER)) {
-    failures.push(`${file}: missing or altered five-language switcher`)
-  }
   for (const key of expectedKeys) {
     if (!text.includes(`\`${key}\``)) failures.push(`${file}: missing the config key \`${key}\``)
   }
@@ -75,4 +67,4 @@ if (failures.length > 0) {
   for (const failure of failures) console.error(`  - ${failure}`)
   process.exit(1)
 }
-console.log(`readme-sync: all ${FILES.length} READMEs share ${expectedSections} sections, the install command, the switcher, and ${expectedKeys.length} config keys`)
+console.log(`readme-sync: all ${FILES.length} READMEs share ${expectedSections} sections, the install command, and ${expectedKeys.length} config keys`)

@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Fund Research",
-    "description": "Search funds, seal traceable research reports, compare aligned fund windows and common holdings, analyze a weighted portfolio, and browse the session report index. Every number traces to a hashed source snapshot and gaps are declared."
+    "description": "Search funds, seal traceable research reports, compare aligned fund windows and common holdings, analyze a weighted portfolio, and browse the session report index. Every number traces to a hashed source snapshot and gaps are declared.",
+    "detail": "README-en.md"
   }
 }
