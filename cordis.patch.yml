@@ -8,7 +8,7 @@
 # owning plugin; invalid values fail the profile load loudly. See README.md
 # "Configuration" for the full table.
 - insert:
-    - id: dsh-fund-research
+    - id: perrylink-fund-research
       name: dsh-fund-research
       config:
         # Master switch. On by default; `false` mounts nothing at all.
