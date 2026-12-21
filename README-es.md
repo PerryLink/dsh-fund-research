@@ -6,7 +6,7 @@
 
 # dsh-fund-research
 
-Versión actual `0.6.2`.
+Versión actual `0.6.3`.
 
 **Introduce un código de fondo de seis dígitos y obtén un informe de investigación sellado, con cada cifra trazable y cada hueco declarado.**
 
@@ -46,7 +46,7 @@ Dale al modelo un código de fondo de seis dígitos y `dsh-fund-research` recoge
   <img src="https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-flow-v5-light.svg" width="100%" alt="Estructura de dsh-fund-research: una escalera de cuatro etapas — 1 COLLECT (fund_research llama a pingzhongdata / F10 jjcc / F10 jjjl / push2 con paso de 1000ms, 2 reintentos y TTL de 12h) → 2 SNAPSHOT (snapshot.json: raw.* 10 bloques, computed.* 5 métricas, sha256 por fuente, asOf y gaps[], sellado antes de verificar) → 3 COMPUTE (performance / holdings / style / manager como funciones puras, riskFreeRate 0.02, anualización √250) → 4 VERIFY AND SEAL (snapshot.json, sources-discovery.json, report.md, manifest.json; verified 5 / mismatch 0); debajo, un bucle discontinuo devuelve cada cifra del informe sellado a su ruta en snapshot.json y a su veredicto; el pie lista los ficheros sellados, el motor de verificación y «huecos declarados, nunca rellenados»">
 </picture>
 
-El hero del README es una **captura real de la tarjeta de resultado de la herramienta**, `docs/assets/dsh-fund-research-tool-card-2026-12-13.png`: la salida real de la herramienta se convirtió con `make-session.mjs` en una sesión fixture v4 validada por el host, la renderizó la interfaz web de DSH v0.3.0-rc.1 en un `DSH_HOME` aislado y se capturó con Playwright (2026-12-13; este repositorio no incluye `samples/quickstart`, así que la entrada es la entrada legal mínima construida a partir del esquema de la herramienta y el README, marcada `input_constructed: true` en el spec; tubería de captura: [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md)). Las tarjetas Web de 0.6.2 las registra `client.js`; esta captura histórica es anterior y se conserva como captura real de rc.1. Los banners hero antiguos generados, el diagrama de flujo y las imágenes de demostración permanecen en `docs/assets/` para enlaces externos.
+El hero del README es una **captura real de la tarjeta de resultado de la herramienta**, `docs/assets/dsh-fund-research-tool-card-2026-12-13.png`: la salida real de la herramienta se convirtió con `make-session.mjs` en una sesión fixture v4 validada por el host, la renderizó la interfaz web de DSH v0.3.0-rc.1 en un `DSH_HOME` aislado y se capturó con Playwright (2026-12-13; este repositorio no incluye `samples/quickstart`, así que la entrada es la entrada legal mínima construida a partir del esquema de la herramienta y el README, marcada `input_constructed: true` en el spec; tubería de captura: [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md)). Las tarjetas Web de 0.6.3 las registra `client.js`; esta captura histórica es anterior y se conserva como captura real de rc.1. Los banners hero antiguos generados, el diagrama de flujo y las imágenes de demostración permanecen en `docs/assets/` para enlaces externos.
 
 ![dsh-fund-research: mockup ilustrativo (salida real renderizada) de terminal](https://raw.githubusercontent.com/PerryLink/dsh-fund-research/main/docs/assets/dsh-fund-research-demo.gif)
 
