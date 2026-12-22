@@ -13,6 +13,10 @@
 DSH `>=0.3.0-rc.4 <0.4.0-0` (verified `v0.3.0-rc.4`) · Node `>=24.9.0 <25` · Apache-2.0 · Community plugin, unaffiliated with DeepSeek · [简体中文](README.md) | English
 <!-- /automd:compat -->
 
+<!-- automd:npm-downloads -->
+> npm total downloads: **19,022** (2026-08-19 to 2026-12-21, [official API](https://api.npmjs.org/downloads/point/2026-08-19:2026-12-21/dsh-fund-research); raw npm count incl. CI/mirrors/bots)
+<!-- /automd:npm-downloads -->
+
 > **Research & Compliance Notice:** This plugin computes deterministic metrics over publicly disclosed mutual fund data for research reference only. It provides **no investment advice, return forecasts, or trading execution**.
 
 ```sh

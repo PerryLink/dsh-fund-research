@@ -13,6 +13,10 @@
 DSH `>=0.3.0-rc.4 <0.4.0-0`（已验证 `v0.3.0-rc.4`） · Node `>=24.9.0 <25` · Apache-2.0 · 社区插件，与 DeepSeek 官方无关 · 简体中文 | [English](README-en.md)
 <!-- /automd:compat -->
 
+<!-- automd:npm-downloads -->
+> npm 累计下载量：**19,022**（2026-08-19 至 2026-12-21，[官方 API 核验](https://api.npmjs.org/downloads/point/2026-08-19:2026-12-21/dsh-fund-research)；npm 官方口径，含 CI/镜像/爬虫）
+<!-- /automd:npm-downloads -->
+
 > **合规与研究边界声明：** 本插件仅面向公开披露数据进行确定性指标计算与研究整理，**不提供任何投资建议、业绩预测或交易下单功能**；所有输出仅供研究参考。
 
 ```sh
