@@ -10,7 +10,7 @@
 *输入六位基金代码，拿到一份每个数字都可回溯、缺口显式声明的封存研究报告。*
 
 <!-- automd:compat -->
-DSH `>=0.3.0-rc.4 <0.4.0-0` (verified `v0.3.0-rc.4`) · Node `>=24.9.0 <25` · Apache-2.0 · Community plugin, unaffiliated with DeepSeek · [简体中文](README.md) | English
+DSH `>=0.4.0-alpha.1 <0.5.0-0` (verified `v0.4.0-alpha.1`) · Node `>=24.9.0 <25` · Apache-2.0 · Community plugin, unaffiliated with DeepSeek · [简体中文](README.md) | English
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
@@ -134,7 +134,7 @@ The 7 most common keys are listed below (`promptSection`, `offline`, and `styleQ
 
 | Dimension | Status |
 |---|---|
-| **Host** | DeepSeek Harness `>=0.3.0-rc.4 <0.4.0-0` (verified on `v0.3.0-rc.4`; see [docs/compatibility.md](docs/compatibility.md)) |
+| **Host** | DeepSeek Harness `>=0.4.0-alpha.1 <0.5.0-0` (verified on `v0.4.0-alpha.1`; see [docs/compatibility.md](docs/compatibility.md)) |
 | **Node.js** | `>=24.9.0 <25` (host runtime line `^24.22.3 \|\| >=26.13.1`) |
 | **Platform** | Windows / macOS / Linux (Host plugin + optional Web cards & sidebar index) |
 | **Data sources** | Public Eastmoney / Tiantian Fund endpoints (keyless, no login) |

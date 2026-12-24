@@ -159,7 +159,7 @@ export async function mountBase(sessionId = 'fund-harness', options: { jobs?: bo
   }
   const agentCtx = ctx.plugin(() => {}).ctx
   const agent = makeAgent(session, agentCtx)
-  ctx.agents.register(agent)
+  ctx.agents.enter(agent)
   return { ctx, session, agent, workspace, backend }
 }
 

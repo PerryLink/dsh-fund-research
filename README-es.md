@@ -10,7 +10,7 @@
 *输入六位基金代码，拿到一份每个数字都可回溯、缺口显式声明的封存研究报告。*
 
 <!-- automd:compat -->
-DSH `>=0.3.0-rc.4 <0.4.0-0` (verificado `v0.3.0-rc.4`) · Node `>=24.9.0 <25` · Apache-2.0 · Complemento comunitario, sin afiliación con DeepSeek · [简体中文](README.md) | [English](README-en.md) | Español | [Português](README-pt.md) | [हिन्दी](README-hi.md)
+DSH `>=0.4.0-alpha.1 <0.5.0-0` (verificado `v0.4.0-alpha.1`) · Node `>=24.9.0 <25` · Apache-2.0 · Complemento comunitario, sin afiliación con DeepSeek · [简体中文](README.md) | [English](README-en.md) | Español | [Português](README-pt.md) | [हिन्दी](README-hi.md)
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
@@ -134,7 +134,7 @@ A continuación se enumeran las 7 claves más comunes (`promptSection`, `offline
 
 | Dimensión | Estado |
 |---|---|
-| **Host** | DeepSeek Harness `>=0.3.0-rc.4 <0.4.0-0` (verificado en `v0.3.0-rc.4`; consulta [docs/compatibility.md](docs/compatibility.md)) |
+| **Host** | DeepSeek Harness `>=0.4.0-alpha.1 <0.5.0-0` (verificado en `v0.4.0-alpha.1`; consulta [docs/compatibility.md](docs/compatibility.md)) |
 | **Node.js** | `>=24.9.0 <25` (línea de ejecución del host `^24.22.3 \|\| >=26.13.1`) |
 | **Plataforma** | Windows / macOS / Linux (Complemento host + tarjetas web opcionales e índice lateral) |
 | **Fuentes de datos** | Endpoints públicos de Eastmoney / Tiantian Fund (sin clave, sin inicio de sesión) |
