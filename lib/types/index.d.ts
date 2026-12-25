@@ -53,7 +53,7 @@ export { holdingsMetrics, BUILTIN_INDUSTRY_MAP, UNMAPPED_INDUSTRY } from './metr
 export { styleMetrics, sizeBandOf, valueBandOf, SIZE_BANDS, VALUE_BANDS, YI_YUAN } from './metrics/style.js';
 export { managerMetrics } from './metrics/manager.js';
 export { benchmarkMetrics } from './metrics/benchmark.js';
-export { buildBody, assembleAppendix, sealSnapshot, sealReport, versionStamp, ALL_SECTIONS, DISCLAIMER } from './report.js';
+export { buildBody, assembleAppendix, sealSnapshot, sealReport, versionStamp, ALL_SECTIONS, DISCLAIMER, DRAFT_WATERMARK, AI_ASSISTED_NOTICE, applyDraftWatermark } from './report.js';
 export type { SectionId, BuiltSection, ReportBody, SealOptions, SealResult } from './report.js';
 export { builtinVerifyCitations, verifyCitations, resolvePath } from './verify-bridge.js';
 export type { CitationCheckRequest, CitationCheckResult, DataQualityLike, VerifyOutcome } from './verify-bridge.js';

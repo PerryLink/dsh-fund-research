@@ -23,6 +23,20 @@ export interface BuiltSection {
 }
 /** The compliance disclaimer rendered into every report and echoed in tool descriptions. */
 export declare const DISCLAIMER = "\u672C\u62A5\u544A\u7531 dsh-fund-research \u57FA\u4E8E\u516C\u5F00\u6570\u636E\u81EA\u52A8\u751F\u6210\uFF0C\u4EC5\u4F9B\u7814\u7A76\u53C2\u8003\uFF0C\u4E0D\u6784\u6210\u4EFB\u4F55\u6295\u8D44\u5EFA\u8BAE\u3002\u6570\u636E\u53EF\u80FD\u5B58\u5728\u6EDE\u540E\u6216\u7F3A\u6F0F\uFF0C\u636E\u6B64\u64CD\u4F5C\u98CE\u9669\u81EA\u8D1F\u3002";
+export declare const DRAFT_WATERMARK = "DRAFT \u2014 UNREVIEWED";
+export declare const AI_ASSISTED_NOTICE = "AI \u8F85\u52A9\u751F\u6210 \u00B7 \u672A\u7ECF\u6295\u7814\u5408\u89C4\u590D\u6838\uFF0C\u4EC5\u4F9B\u5185\u90E8\u7814\u7A76\u53C2\u8003";
+/**
+ * Apply the mandatory WP-04b draft watermark unless a verified host-side
+ * non-LLM release token is presented. Any LLM-forged `confirmedBy` field is ignored.
+ */
+export declare function applyDraftWatermark(markdown: string, options?: {
+    hostReleaseToken?: string;
+    expectedHostReleaseToken?: string;
+    confirmedBy?: string;
+}): {
+    watermarked: boolean;
+    markdown: string;
+};
 /** The body assembly result: markdown plus the flat citation list. */
 export interface ReportBody {
     markdown: string;
