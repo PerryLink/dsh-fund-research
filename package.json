@@ -156,7 +156,7 @@
     }
   },
   "dependencies": {
-    "zod": "4.6.6"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.2.2-alpha.3",
@@ -186,7 +186,7 @@
     "@vitest/coverage-v8": "^3.2.0",
     "oxlint": "0.18.1",
     "vitest": "^3.2.0",
-    "zod": "4.6.6",
+    "zod": "4.6.7",
     "@deepseek-ai/dsh-working-directory": "0.4.0-alpha.1",
     "tsdown": "^0.23.1",
     "typescript": "^5.9.0",
