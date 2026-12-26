@@ -159,7 +159,6 @@ isError=true; error.message=asOfDate must be a real calendar date, got "2024-02-
 ## 生态与互操作
 
 - 社区分发与文档：[Gitee 镜像](https://gitee.com/perrylink/dsh-fund-research) · [dshfind 插件页](https://dshfind.com/plugins/PerryLink/dsh-fund-research) · [OpenSSF Scorecard](https://securityscorecards.dev/viewer/?uri=github.com/PerryLink/dsh-fund-research) · [DSH Market](https://dsh.market/) · [生态实测知识库](https://perrylink.github.io/dsh-plugin-guide/)
-- 1024 商店渠道：`npm i -g dsh1024 && dsh1024 plugin --profile web add dsh-fund-research`
 - PerryLink 全部 99 个插件目录见 [插件家族列表](docs/family.md)。
 
 ## 开发与许可证

@@ -158,7 +158,6 @@ As 7 chaves mais comuns estão listadas abaixo (`promptSection`, `offline` e `st
 ## Ecossistema e interoperabilidade
 
 - Distribuição e guias: [Gitee Mirror](https://gitee.com/perrylink/dsh-fund-research) · [dshfind](https://dshfind.com/plugins/PerryLink/dsh-fund-research) · [OpenSSF Scorecard](https://securityscorecards.dev/viewer/?uri=github.com/PerryLink/dsh-fund-research) · [DSH Market](https://dsh.market/) · [Plugin Guide](https://perrylink.github.io/dsh-plugin-guide/)
-- Canal 1024 Store: `npm i -g dsh1024 && dsh1024 plugin --profile web add dsh-fund-research`
 - Catálogo completo de todos os 99 plugins PerryLink: [Plugin Family](docs/family.md).
 
 ## Desenvolvimento e licença
