@@ -10,7 +10,7 @@
 *输入六位基金代码，拿到一份每个数字都可回溯、缺口显式声明的封存研究报告。*
 
 <!-- automd:compat -->
-DSH `>=0.4.0-rc.1 <0.5.0-0` (सत्यापित `v0.4.0-rc.1`) · Node `>=24.9.0 <25` · Apache-2.0 · सामुदायिक प्लगइन, DeepSeek से संबद्ध नहीं · [简体中文](README.md) | [English](README-en.md) | [Español](README-es.md) | [Português](README-pt.md) | हिन्दी
+DSH `>=0.4.0-rc.1 <0.5.0-0` (सत्यापित `v0.4.0-rc.1`) · Node `>=24.9.0 <25 || >=26.13.1` · Apache-2.0 · सामुदायिक प्लगइन, DeepSeek से संबद्ध नहीं · [简体中文](README.md) | [English](README-en.md) | [Español](README-es.md) | [Português](README-pt.md) | हिन्दी
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
@@ -135,7 +135,7 @@ isError=true; error.message=asOfDate must be a real calendar date, got "2024-02-
 | आयाम | स्थिति |
 |---|---|
 | **होस्ट** | DeepSeek Harness `>=0.4.0-rc.1 <0.5.0-0` (`v0.4.0-rc.1` पर सत्यापित; [docs/compatibility.md](docs/compatibility.md) देखें) |
-| **Node.js** | `>=24.9.0 <25` (होस्ट रनटाइम लाइन `^24.22.3 \|\| >=26.13.1`) |
+| **Node.js** | `>=24.9.0 <25 || >=26.13.1` (होस्ट रनटाइम लाइन `^24.22.3 \|\| >=26.13.1`) |
 | **प्लेटफ़ॉर्म** | Windows / macOS / Linux (होस्ट प्लगइन + वैकल्पिक वेब कार्ड और साइडबार इंडेक्स) |
 | **डेटा स्रोत** | सार्वजनिक Eastmoney / Tiantian Fund एंडपॉइंट्स (बिना कुंजी, बिना लॉगिन) |
 
