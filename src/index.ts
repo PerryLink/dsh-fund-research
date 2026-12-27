@@ -147,8 +147,13 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     return
   }
 
+  const fiber = (ctx as { fiber?: { uid?: number | null; signal?: AbortSignal } }).fiber
   const domain = await ctx.storageDomain.open(fundResearchDomainSpec)
-  ctx.effect(() => () => domain.close(), 'dsh-fund-research: storage domain')
+  if (fiber?.signal?.aborted || fiber?.uid === null) {
+    await domain.close()
+    return
+  }
+  ctx.effect(() => async () => { await domain.close() }, 'dsh-fund-research: storage domain')
 
   const fetcher = new PoliteFetcher({
     requestIntervalMs: resolved.requestIntervalMs,
@@ -180,11 +185,12 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   ctx.inject(['sessionProjections'], async (scope) => {
     try {
       const handle = await scope.sessionProjections.register(fundResearchProjectionDefinition)
-      if (scope.fiber.uid === null) {
+      const scopeFiber = (scope as { fiber?: { uid?: number | null; signal?: AbortSignal } }).fiber
+      if (scopeFiber?.signal?.aborted || scopeFiber?.uid === null) {
         await handle.dispose()
         return
       }
-      scope.effect(() => () => { void handle.dispose() }, 'dsh-fund-research: session projection')
+      scope.effect(() => async () => { await handle.dispose() }, 'dsh-fund-research: session projection')
     } catch (error) {
       logger.warn(`session projection unavailable: ${error instanceof Error ? error.message : String(error)}`)
     }
@@ -195,7 +201,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
       configure(presentation: { auto?: boolean }, owner: unknown): () => void
     } | undefined
     if (settings === undefined) return
-    child.effect(() => settings.configure({ auto: false }, ctx.fiber))
+    child.effect(() => settings.configure({ auto: false }, ctx.fiber), 'dsh-fund-research: settings presentation')
   })
 
   // Short role-statement prompt section: the compliance stance and when to use
@@ -235,7 +241,8 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
       // The dynamic import opens an await window. If the injected fiber was
       // disposed while the module resolved, registering now would throw
       // INACTIVE_EFFECT; skip instead. A remount runs this path again.
-      if (scope.fiber.uid === null) return
+      const scopeFiber = (scope as { fiber?: { uid?: number | null; signal?: AbortSignal } }).fiber
+      if (scopeFiber?.signal?.aborted || scopeFiber?.uid === null) return
       scope.effect(() => skills.registerProvider(control => new filesystem.FileSystemSkillProvider(scope, control as never, {
         providerName: 'dsh-fund-research',
         includeDefaultRoots: false,
