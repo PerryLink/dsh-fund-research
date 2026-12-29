@@ -241,8 +241,8 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
       // The dynamic import opens an await window. If the injected fiber was
       // disposed while the module resolved, registering now would throw
       // INACTIVE_EFFECT; skip instead. A remount runs this path again.
-      const scopeFiber = (scope as { fiber?: { uid?: number | null; signal?: AbortSignal } }).fiber
-      if (scopeFiber?.signal?.aborted || scopeFiber?.uid === null) return
+      const scopeFiber = (scope as { fiber?: { isLive?: boolean; uid?: number | null; signal?: AbortSignal } }).fiber
+      if (scopeFiber?.signal?.aborted || (typeof scopeFiber?.isLive === 'boolean' ? !scopeFiber.isLive : scopeFiber?.uid === null)) return
       scope.effect(() => skills.registerProvider(control => new filesystem.FileSystemSkillProvider(scope, control as never, {
         providerName: 'dsh-fund-research',
         includeDefaultRoots: false,
