@@ -10,7 +10,7 @@
 *Chinese public mutual fund research plugin for DeepSeek Harness: fund search, deterministic metrics, sealed Markdown reports with traceable numbers, aligned comparison, and weighted portfolio analysis.*
 
 <!-- automd:compat -->
-DSH `>=0.4.0-rc.1 <0.5.0-0`（已验证 `v0.4.0-rc.1`） · Node `>=24.9.0 <25 || >=26.13.1` · Apache-2.0 · 社区插件，与 DeepSeek 官方无关 · 简体中文 | [English](README-en.md)
+DSH `>=0.4.0-rc.1 <0.5.0-0`（已验证 `v0.4.0-rc.1`，已适配 `0.4.1-alpha.1` PTC 默认模式） · Node `^24.22.3 || >=26.13.1` · Apache-2.0 · 社区插件，与 DeepSeek 官方无关 · 简体中文 | [English](README-en.md)
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
@@ -29,7 +29,7 @@ dsh plugin --profile web add dsh-fund-research
 
 ### 装完后第一句试试
 
-> 使用 dsh-fund-research 对当前工作区执行一次快速检查并输出结构化摘要。
+> 用 fund_research 出一份 161725 的研究报告，输出可回溯指标与数据缺口声明。
 
 ## 简介
 
@@ -140,8 +140,8 @@ isError=true; error.message=asOfDate must be a real calendar date, got "2024-02-
 
 | 维度 | 说明 |
 |---|---|
-| **宿主版本** | DeepSeek Harness `>=0.4.0-rc.1 <0.5.0-0`（已于 `v0.4.0-rc.1` 验证；详见 [docs/compatibility.md](docs/compatibility.md)） |
-| **Node.js** | `>=24.9.0 <25 || >=26.13.1`（宿主运行线 `^24.22.3 \|\| >=26.13.1`） |
+| **宿主版本** | DeepSeek Harness `>=0.4.0-rc.1 <0.5.0-0`（已于 `v0.4.0-rc.1` 验证，已适配 `0.4.1-alpha.1` PTC 默认模式；详见 [docs/compatibility.md](docs/compatibility.md)） |
+| **Node.js** | `^24.22.3 \|\| >=26.13.1` |
 | **运行平台** | Windows / macOS / Linux（宿主插件 + 可选 Web 卡片与右侧栏索引） |
 | **数据源** | 天天基金 / 东方财富公开端点（免 key、免登录） |
 

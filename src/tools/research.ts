@@ -217,13 +217,13 @@ interface JobsLike {
 export function buildResearchTool(deps: ToolDeps) {
   return defineTool({
     name: 'fund_research',
-    description: 'Run a full deterministic research pipeline for one or more Chinese public mutual funds: collect public data (Tiantian Fund/Eastmoney), compute performance decomposition, holdings penetration, simplified style attribution and manager profile, verify every key number against the sealed source snapshot, and seal a versioned Markdown report + manifest per fund under the report root. Pass `codes` for a multi-fund fan-out (per-fund failure isolation, summary card). Set background: true to run as a background job; set includeComparison: true to render a deterministic 与上次对比 section against the tracking ledger. Public data only; research use only — not investment advice.',
+    description: 'Run a full deterministic research pipeline for one or more Chinese public mutual funds: collect public data (Tiantian Fund/Eastmoney), compute performance decomposition, holdings penetration…',
     parameters: {
       code: { type: 'string', description: 'Six-digit fund code, e.g. "161725" (single fund). Mutually exclusive with `codes`.' },
       codes: { type: 'array', items: { type: 'string' }, description: 'Multiple six-digit fund codes (fan-out with per-fund failure isolation; returns a summary). Mutually exclusive with `code`.' },
       sections: { type: 'array', items: { type: 'string' }, description: 'Section ids to render (overview/performance/holdings/style/manager/benchmark/risk/disclaimer). Defaults to all.' },
       offline: { type: 'boolean', description: 'Read the stored snapshot layer only (no network). Defaults to the plugin config.' },
-      asOfDate: { type: 'string', description: 'ISO 8601 date (YYYY-MM-DD) cutoff: only the NAV series is truncated to on-or-before this date; holdings/scale/returns/manager remain collection-day snapshots and may be later. Empty = no cutoff. Future dates fail loudly.' },
+      asOfDate: { type: 'string', description: 'ISO 8601 date (YYYY-MM-DD) cutoff: only the NAV series is truncated to on-or-before this date; holdings/scale/returns/manager remain collection-day snapshots and may be later. Empty = no…' },
       resume: { type: 'boolean', description: 'Resume the recorded run-state (reuses the sealed artifacts of completed stages). Rejects a fingerprint mismatch. Default false.' },
       includeComparison: { type: 'boolean', description: 'Render a deterministic 与上次对比 section against the previous .tracking.jsonl record for the same fund; missing evidence is declared as a gap. Default false.' },
       includeWalkForward: { type: 'boolean', description: 'Render a deterministic 样本外稳定性摘要 (walk-forward) section with rolling-window return/Sharpe sign persistence and mean/std. Statistical description only, not a prediction. Default false.' },

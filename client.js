@@ -765,6 +765,7 @@ window.__ModuleLoader__.load({
         }, SettingsCard))
         const t = typeof ctx.locale.bind === 'function' ? ctx.locale.bind(NS) : key => key
         ctx.inject(['sidebarRightTabs', 'sidebarRight'], scope => {
+          if (ctx?.fiber?.isDisposed || ctx?.fiber?.signal?.aborted || scope?.fiber?.isDisposed || scope?.fiber?.signal?.aborted) return
           const tabs = scope.sidebarRightTabs
           const right = scope.sidebarRight
           if (tabs === undefined || right === undefined) return

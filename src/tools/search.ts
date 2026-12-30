@@ -50,7 +50,7 @@ function renderSearch(value: FundSearchValue): string {
 export function buildSearchTool(deps: ToolDeps) {
   return defineTool({
     name: 'fund_search',
-    description: 'Resolve a Chinese public fund code or name to candidate funds with the public Eastmoney suggestion API. Returns codes, names, fund type, latest NAV/date, manager and company. Use this before fund_research when only a name is known; research use only — not investment advice.',
+    description: 'Resolve a Chinese public fund code or name to candidate funds with the public Eastmoney suggestion API. Returns codes, names, fund type, latest NAV/date, manager and company. Use this before…',
     parameters: {
       query: { type: 'string', description: 'Fund name, partial name, pinyin, or six-digit code, e.g. "161725" or "白酒".', required: true },
       limit: { type: 'integer', description: 'Maximum number of fund candidates to return (1-20, default 10).' },
@@ -100,6 +100,7 @@ export function buildSearchTool(deps: ToolDeps) {
       presentationMeta: (_args, value) => ({ ...value }) as unknown as JsonValue,
     },
     presentCall: args => ({ card: 'generic' as const, title: `fund_search ${args.query}`, kind: 'fetch' as const }),
+    isConcurrencySafe: () => true,
     async execute(args, exec) {
       const query = typeof args.query === 'string' ? args.query.trim() : ''
       if (query === '' || query.length > 80) throw new Error('fund_search query must be 1-80 characters')

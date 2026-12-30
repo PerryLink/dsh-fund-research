@@ -88,11 +88,11 @@ function cardValueOf(snapshot: FundSnapshot, run: { version: string, cardPathRel
 export function buildSnapshotTool(deps: ToolDeps) {
   return defineTool({
     name: 'fund_snapshot',
-    description: 'Fetch a light research snapshot card for one Chinese public mutual fund (latest NAV, published stage returns, scale, manager, top-3 holdings), sealed with its source snapshot under the report root. Public data sources only; research use only — not investment advice.',
+    description: 'Fetch a light research snapshot card for one Chinese public mutual fund (latest NAV, published stage returns, scale, manager, top-3 holdings), sealed with its source snapshot under the report…',
     parameters: {
       code: { type: 'string', required: true, description: 'Six-digit fund code, e.g. "161725"' },
       offline: { type: 'boolean', description: 'Read the stored snapshot layer only (no network). Defaults to the plugin config.' },
-      asOfDate: { type: 'string', description: 'ISO 8601 date (YYYY-MM-DD) cutoff: only the NAV series is truncated to on-or-before this date; holdings/scale/returns/manager remain collection-day snapshots and may be later. Empty = no cutoff. Future dates fail loudly.' },
+      asOfDate: { type: 'string', description: 'ISO 8601 date (YYYY-MM-DD) cutoff: only the NAV series is truncated to on-or-before this date; holdings/scale/returns/manager remain collection-day snapshots and may be later. Empty = no…' },
     },
     output: {
       schema: {

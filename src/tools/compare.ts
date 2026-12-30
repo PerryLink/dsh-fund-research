@@ -230,7 +230,7 @@ function cardWindow(window: ComparisonWindow | null) {
 export function buildCompareTool(deps: ToolDeps) {
   return defineTool({
     name: 'fund_compare',
-    description: 'Compare two to eight Chinese public funds over one common aligned window (1y/3y/all): acquire or reuse each sealed snapshot, compute aligned returns/volatility/max drawdown/Sharpe and top-10 common holdings, and seal a versioned comparison directory with the full snapshots and hashes. Per-fund failures and data gaps are declared. Set background: true to run as a background job. Research only — not investment advice.',
+    description: 'Compare two to eight Chinese public funds over one common aligned window (1y/3y/all): acquire or reuse each sealed snapshot, compute aligned returns/volatility/max drawdown/Sharpe and top-10…',
     parameters: {
       codes: { type: 'array', items: { type: 'string' }, description: 'Two to eight six-digit fund codes to compare.', required: true },
       window: { type: 'string', enum: ['1y', '3y', 'all'], description: 'Aligned lookback window (1y, 3y, or all available history). Default 1y.' },

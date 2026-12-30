@@ -147,9 +147,10 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     return
   }
 
-  const fiber = (ctx as { fiber?: { uid?: number | null; signal?: AbortSignal } }).fiber
+  const fiber = (ctx as { fiber?: { isDisposed?: boolean; uid?: number | null; signal?: AbortSignal } }).fiber
+  if (fiber?.isDisposed || fiber?.signal?.aborted || fiber?.uid === null) return
   const domain = await ctx.storageDomain.open(fundResearchDomainSpec)
-  if (fiber?.signal?.aborted || fiber?.uid === null) {
+  if (fiber?.isDisposed || fiber?.signal?.aborted || fiber?.uid === null) {
     await domain.close()
     return
   }
@@ -179,14 +180,20 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
 
   // Read-only programmatic surface for sibling plugins and future UI.
   ctx.plugin(FundResearchService, resolved)
+  const parentFiber = (ctx as { fiber?: { isDisposed?: boolean; signal?: AbortSignal } }).fiber
   // Optional human surface: only appears where the command service exists.
-  ctx.inject(['commands'], child => registerFundResearchCommand(child, resolved))
+  ctx.inject(['commands'], (child) => {
+    const childFiber = (child as { fiber?: { isDisposed?: boolean; signal?: AbortSignal } }).fiber
+    if (parentFiber?.isDisposed || parentFiber?.signal?.aborted || childFiber?.isDisposed || childFiber?.signal?.aborted) return
+    registerFundResearchCommand(child, resolved)
+  })
   // Session-scoped report index, folded from the committed tool-result log.
   ctx.inject(['sessionProjections'], async (scope) => {
+    const scopeFiber = (scope as { fiber?: { isDisposed?: boolean; signal?: AbortSignal } }).fiber
+    if (parentFiber?.isDisposed || parentFiber?.signal?.aborted || scopeFiber?.isDisposed || scopeFiber?.signal?.aborted) return
     try {
       const handle = await scope.sessionProjections.register(fundResearchProjectionDefinition)
-      const scopeFiber = (scope as { fiber?: { uid?: number | null; signal?: AbortSignal } }).fiber
-      if (scopeFiber?.signal?.aborted || scopeFiber?.uid === null) {
+      if (parentFiber?.isDisposed || parentFiber?.signal?.aborted || scopeFiber?.isDisposed || scopeFiber?.signal?.aborted) {
         await handle.dispose()
         return
       }
@@ -197,6 +204,8 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   })
   // The plugin ships its own row-settings page; suppress the generic schema form.
   ctx.inject(['settings'], (child) => {
+    const childFiber = (child as { fiber?: { isDisposed?: boolean; signal?: AbortSignal } }).fiber
+    if (parentFiber?.isDisposed || parentFiber?.signal?.aborted || childFiber?.isDisposed || childFiber?.signal?.aborted) return
     const settings = child.get('settings') as unknown as {
       configure(presentation: { auto?: boolean }, owner: unknown): () => void
     } | undefined
@@ -210,6 +219,8 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   // re-registers the contribution instead of being missed at apply time.
   const tools = ctx.tools as unknown as ToolsLike
   ctx.inject(['systemPrompt'], (scope) => {
+    const scopeFiber = (scope as { fiber?: { isDisposed?: boolean; signal?: AbortSignal } }).fiber
+    if (parentFiber?.isDisposed || parentFiber?.signal?.aborted || scopeFiber?.isDisposed || scopeFiber?.signal?.aborted) return
     const systemPrompt = scope.get('systemPrompt') as unknown as SystemPromptLike | undefined
     if (systemPrompt === undefined || typeof systemPrompt.section !== 'function') return
     scope.effect(() => systemPrompt.section({
@@ -241,8 +252,8 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
       // The dynamic import opens an await window. If the injected fiber was
       // disposed while the module resolved, registering now would throw
       // INACTIVE_EFFECT; skip instead. A remount runs this path again.
-      const scopeFiber = (scope as { fiber?: { isLive?: boolean; uid?: number | null; signal?: AbortSignal } }).fiber
-      if (scopeFiber?.signal?.aborted || (typeof scopeFiber?.isLive === 'boolean' ? !scopeFiber.isLive : scopeFiber?.uid === null)) return
+      const scopeFiber = (scope as { fiber?: { isDisposed?: boolean; isLive?: boolean; uid?: number | null; signal?: AbortSignal } }).fiber
+      if (scopeFiber?.isDisposed || scopeFiber?.signal?.aborted || (typeof scopeFiber?.isLive === 'boolean' ? !scopeFiber.isLive : scopeFiber?.uid === null)) return
       scope.effect(() => skills.registerProvider(control => new filesystem.FileSystemSkillProvider(scope, control as never, {
         providerName: 'dsh-fund-research',
         includeDefaultRoots: false,

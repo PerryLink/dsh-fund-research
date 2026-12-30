@@ -234,7 +234,7 @@ function cardWindow(window: ComparisonWindow | null) {
 export function buildPortfolioTool(deps: ToolDeps) {
   return defineTool({
     name: 'fund_portfolio',
-    description: 'Analyze a user-weighted portfolio of one to eight Chinese public funds over one common aligned window (1y/3y/all): aligned per-fund metrics, a constant-weight portfolio NAV series and weighted top-10 holding exposure. All requested funds must resolve; missing funds fail loudly instead of renormalizing. Set background: true to run as a background job. Research only — not investment advice.',
+    description: 'Analyze a user-weighted portfolio of one to eight Chinese public funds over one common aligned window (1y/3y/all): aligned per-fund metrics, a constant-weight portfolio NAV series and weighted…',
     parameters: {
       holdings: {
         type: 'array',
